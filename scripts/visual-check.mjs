@@ -1,0 +1,21 @@
+// Standalone local visual QA; used when the in-app browser is unavailable.
+import { chromium } from '@playwright/test';
+import { mkdirSync, writeFileSync } from 'node:fs';
+mkdirSync('artifacts', { recursive: true });
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1600, height: 1100 } });
+const errors = [];
+page.on('pageerror', error => errors.push(error.message));
+await page.goto('http://127.0.0.1:3000');
+await page.getByRole('button', { name: 'Try a demo' }).click();
+await page.getByText('Synthetic demo.', { exact: true }).waitFor();
+await page.getByRole('button', { name: 'Inspect citation 1', exact: true }).first().click();
+await page.locator('.source-text mark').waitFor();
+await page.screenshot({ path: 'artifacts/workspace-desktop.png', fullPage: true });
+await page.setViewportSize({ width: 390, height: 844 });
+await page.screenshot({ path: 'artifacts/workspace-mobile.png', fullPage: true });
+const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+writeFileSync('artifacts/visual-check.json', JSON.stringify({ errors, mobileHorizontalOverflow: overflow }, null, 2));
+console.log(JSON.stringify({ errors, mobileHorizontalOverflow: overflow }));
+await browser.close();
+if (errors.length || overflow) process.exitCode = 1;

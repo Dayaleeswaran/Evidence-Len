@@ -1,0 +1,58 @@
+{
+  "runId": "d298fcd8-121a-4bf8-94d5-8b04f5e87662",
+  "at": "2026-11-28T13:41:52.059Z",
+  "kind": "parser-only",
+  "developerExposed": true,
+  "parserVersion": "1.0.0",
+  "file": "10-reading-list.json",
+  "source": {
+    "id": "6b3f51f7-9466-4175-b8ec-6de8eb8df08d",
+    "projectId": "parser-evaluation",
+    "name": "10-reading-list.json",
+    "type": "reading-list",
+    "hash": "2c2b777e2571a4370591dc5079ac37fcd0e51ad21ca29e36af35fa01f48a8b0d",
+    "text": "Record 1 (unverified reference; underlying paper not inspected)\n{\n  \"id\": \"r-001\",\n  \"title\": \"Sparse Retrieval for Handwritten Field Notes\",\n  \"year\": 2026,\n  \"doi\": \"10.5555/agw.0001\",\n  \"status\": \"to-read\"\n}\n\nRecord 2 (unverified reference; underlying paper not inspected)\n{\n  \"id\": \"r-002\",\n  \"title\": \"A Survey of Note-Taking Agents\",\n  \"year\": \"20O4\",\n  \"doi\": \"10.5555/agw.0002\",\n  \"status\": \"read\"\n}\n\nRecord 3 (unverified reference; underlying paper not inspected)\n{\n  \"id\": \"r-002\",\n  \"title\": \"Citation Graphs Without Tears\",\n  \"year\": 2019,\n  \"doi\": \"10.5555/agw.0003\",\n  \"status\": \"to-read\"\n}\n\nRecord 4 (unverified reference; underlying paper not inspected)\n{\n  \"id\": \"r-004\",\n  \"title\": \"Forecasting Library Use\",\n  \"year\": 2031,\n  \"published\": \"2031-04-01\",\n  \"doi\": \"10.5555/agw.0004\",\n  \"status\": \"read\"\n}",
+    "chunks": [
+      {
+        "id": "6b3f51f7-9466-4175-b8ec-6de8eb8df08d:1",
+        "sourceId": "6b3f51f7-9466-4175-b8ec-6de8eb8df08d",
+        "text": "Record 1 (unverified reference; underlying paper not inspected)\n{\n  \"id\": \"r-001\",\n  \"title\": \"Sparse Retrieval for Handwritten Field Notes\",\n  \"year\": 2026,\n  \"doi\": \"10.5555/agw.0001\",\n  \"status\": \"to-read\"\n}\n\nRecord 2 (unverified reference; underlying paper not inspected)\n{\n  \"id\": \"r-002\",\n  \"title\": \"A Survey of Note-Taking Agents\",\n  \"year\": \"20O4\",\n  \"doi\": \"10.5555/agw.0002\",\n  \"status\": \"read\"\n}\n\nRecord 3 (unverified reference; underlying paper not inspected)\n{\n  \"id\": \"r-002\",\n  \"title\": \"Citation Graphs Without Tears\",\n  \"year\": 2019,\n  \"doi\": \"10.5555/agw.0003\",\n  \"status\": \"to-read\"\n}\n\nRecord 4 (unverified reference; underlying paper not inspected)\n{\n  \"id\": \"r-004\",\n  \"title\": \"Forecasting Library Use\",\n  \"year\": 2031,\n  \"published\": \"2031-04-01\",\n  \"doi\": \"10.5555/agw.0004\",\n  \"status\": \"read\"\n}",
+        "start": 0,
+        "end": 821,
+        "line": 1
+      }
+    ],
+    "issues": [
+      {
+        "kind": "malformed-json",
+        "message": "Invalid or truncated JSON. Only complete recoverable items are included; omitted fragments remain in the original file."
+      },
+      {
+        "kind": "invalid-year",
+        "location": "Record 2",
+        "message": "Year is not a valid integer: 20O4. It was not corrected."
+      },
+      {
+        "kind": "duplicate-id",
+        "location": "Record 3",
+        "message": "Duplicate external ID: r-002. Records remain separate."
+      },
+      {
+        "kind": "future-year",
+        "location": "Record 4",
+        "message": "Year 2031 is in the future relative to 2026-11-28; publication is unverified."
+      },
+      {
+        "kind": "future-date",
+        "location": "Record 4",
+        "message": "Publication date is in the future; this does not establish publication."
+      },
+      {
+        "kind": "reference-only",
+        "message": "This is library metadata, not paper evidence. DOI syntax and reading status do not establish authenticity or inspected full text."
+      }
+    ],
+    "status": "partial",
+    "createdAt": "2026-11-28T13:41:52.070Z"
+  }
+}

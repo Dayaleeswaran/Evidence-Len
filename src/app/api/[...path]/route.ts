@@ -1,0 +1,102 @@
+import { NextRequest, NextResponse, after } from 'next/server';
+import { z } from 'zod';
+import { randomUUID } from 'node:crypto';
+import { createProject, getRun, listProjects, redact, saveSource, trace, workspace } from '@/lib/db';
+import { ingest, MAX_TEXT } from '@/lib/ingestion';
+import { newRun, executeRun, cancelRun } from '@/lib/pipeline';
+import { createDemo } from '@/lib/demo';
+import { searchNews } from '@/lib/akta';
+import { reportMarkdown } from '@/lib/export';
+import type { NewsItem } from '@/lib/types';
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+export const maxDuration = 800;
+const globals = globalThis as unknown as { newsSearches?: Map<string, { projectId: string; time: number; query: string; items: NewsItem[] }> };
+const searches: NonNullable<typeof globals.newsSearches> = globals.newsSearches ??= new Map();
+function localOnly(request: NextRequest) {
+  // Next.js may canonicalize nextUrl to localhost even when the browser used 127.0.0.1.
+  // Compare against the original Host header, and validate that header as loopback too.
+  const host = request.headers.get('host'); if (!host) throw new Error('Missing local Host header');
+  const expected = new URL(`http://${host}`);
+  if (!['localhost', '127.0.0.1', '[::1]'].includes(expected.hostname) || expected.username || expected.password || expected.pathname !== '/') throw new Error('This single-user application accepts localhost requests only');
+  const origin = request.headers.get('origin');
+  if (origin && origin !== expected.origin) throw new Error('Cross-origin requests are not allowed');
+  if (request.headers.get('sec-fetch-site') === 'cross-site') throw new Error('Cross-site requests are not allowed');
+}
+async function boundedBody(request: NextRequest, limit: number) {
+  if (Number(request.headers.get('content-length')) > limit) throw new Error('Request exceeds the size limit');
+  const reader = request.body?.getReader(); if (!reader) throw new Error('Missing request body');
+  const pieces: Uint8Array[] = []; let length = 0;
+  while (true) { const { value, done } = await reader.read(); if (done) break; length += value.byteLength; if (length > limit) { await reader.cancel(); throw new Error('Request exceeds the size limit'); } pieces.push(value); }
+  return Buffer.concat(pieces);
+}
+async function jsonBody(request: NextRequest) { return JSON.parse((await boundedBody(request, 20_000)).toString('utf8')); }
+function assertCanAdd(id: string) {
+  const data = workspace(id);
+  if (data.runs.some(r => r.status === 'running')) throw new Error('Wait for analysis to finish or cancel it before adding sources');
+  if (data.sources.length >= 10) throw new Error('A project supports up to 10 sources'); return data;
+}
+async function handle(request: NextRequest) {
+  try {
+    localOnly(request);
+    const [resource, id, action] = request.nextUrl.pathname.split('/').filter(Boolean).slice(1);
+    if (request.method === 'GET') {
+      if (resource === 'config') return NextResponse.json({ gemini: Boolean(process.env.GEMINI_API_KEY), akta: Boolean(process.env.AKTA_API_KEY), model: process.env.GEMINI_MODEL || 'gemini-3.8-flash' });
+      if (resource === 'projects') return NextResponse.json(id ? workspace(id) : listProjects());
+      if (resource === 'runs' && id) {
+        const run = getRun(id); const { project, sources } = workspace(run.projectId); const included = sources.filter(s => run.sourceIds.includes(s.id));
+        if (action === 'trace') return download(redact(trace(id)), `trace-${id}.json`);
+        if (action === 'export') {
+          if (request.nextUrl.searchParams.get('format') === 'md') return new NextResponse(reportMarkdown(run, included, project.question), { headers: { 'Content-Type': 'text/markdown; charset=utf-8', 'Content-Disposition': `attachment; filename="evidencelens-${id}.md"` } });
+          return download(redact({ project, run, sources: included }), `evidencelens-${id}.json`);
+        }
+        return NextResponse.json({ run, events: trace(id) });
+      }
+    }
+    if (request.method === 'POST') {
+      if (resource === 'demo') return NextResponse.json(createDemo(), { status: 201 });
+      if (resource === 'projects' && !id) {
+        const body = z.object({ title: z.string().trim().min(1).max(150), question: z.string().trim().min(3).max(3000) }).parse(await jsonBody(request)); return NextResponse.json(createProject(body.title, body.question), { status: 201 });
+      }
+      if (resource === 'projects' && id && action === 'sources') {
+        assertCanAdd(id); const body = await boundedBody(request, 10 * 1024 * 1024 + 30_000);
+        const form = await new Response(body, { headers: { 'Content-Type': request.headers.get('content-type') || '' } }).formData();
+        const file = form.get('file'); if (!(file instanceof File)) throw new Error('Select a source file');
+        const bytes = new Uint8Array(await file.arrayBuffer()); const source = ingest(id, file.name, bytes);
+        const data = assertCanAdd(id);
+        if (data.sources.reduce((n, s) => n + s.text.length, 0) + source.text.length > MAX_TEXT) throw new Error('Project extracted-text budget is 120,000 characters. Create a smaller project.');
+        if (data.sources.some(s => s.hash === source.hash)) throw new Error('This exact source is already in the project');
+        saveSource(source, bytes); return NextResponse.json(source, { status: 201 });
+      }
+      if (resource === 'projects' && id && action === 'runs') { const run = newRun(id); after(() => executeRun(run.id)); return NextResponse.json(run, { status: 202 }); }
+      if (resource === 'runs' && id && action === 'cancel') return NextResponse.json(cancelRun(id));
+      if (resource === 'projects' && id && action === 'discover') {
+        workspace(id);
+        for (const [key, result] of searches) if (Date.now() - result.time > 600_000) searches.delete(key);
+        if (searches.size >= 100) throw new Error('Discovery session limit reached. Try again after old results expire.');
+        if ([...searches.values()].some(r => r.projectId === id && Date.now() - r.time < 5000)) throw new Error('Please wait a few seconds between news searches');
+        const { query } = z.object({ query: z.string().trim().min(3).max(300) }).parse(await jsonBody(request));
+        const items = await searchNews(query); const searchId = randomUUID(); searches.set(searchId, { projectId: id, time: Date.now(), query, items }); return NextResponse.json({ searchId, items });
+      }
+      if (resource === 'projects' && id && action === 'import') {
+        assertCanAdd(id); const input = z.object({ searchId: z.string().uuid(), itemId: z.string().max(100) }).parse(await jsonBody(request));
+        const data = assertCanAdd(id);
+        const result = searches.get(input.searchId);
+        if (!result || result.projectId !== id || Date.now() - result.time > 600_000) throw new Error('Search results expired; search again');
+        const item = result.items.find(n => n.id === input.itemId); if (!item) throw new Error('News item not found');
+        const text = `# akta.pro provider snapshot\nTitle: ${item.title}\nPublisher: ${item.publisher}\nPublished: ${item.published}\nOriginal URL (not fetched): ${item.url}\nRetrieved: ${new Date(result.time).toISOString()}\n\nProvider-generated summary (secondary account; original article not inspected):\n${item.summary || 'No summary supplied.'}`;
+        const bytes = new TextEncoder().encode(text); const source = ingest(id, `akta-news-${item.id}.md`, bytes); source.origin = 'akta.pro News Signals API'; source.issues.push({ kind: 'secondary-summary', message: 'Provider-generated news summary only. No original article or research paper was fetched. Search and import were explicitly initiated by the user.' });
+        if (data.sources.some(s => s.name === source.name)) throw new Error('This news item is already imported');
+        if (data.sources.reduce((n, s) => n + s.text.length, 0) + source.text.length > MAX_TEXT) throw new Error('Project text budget exceeded');
+        saveSource(source, bytes); return NextResponse.json(source, { status: 201 });
+      }
+    }
+    return NextResponse.json({ error: 'Endpoint not found' }, { status: 404 });
+  } catch (error) {
+    const message = error instanceof z.ZodError ? 'Invalid request. Check the required fields and supported limits.' : error instanceof Error ? error.message : 'Request failed';
+    return NextResponse.json({ error: redact(message) }, { status: message.includes('not found') ? 404 : 400 });
+  }
+}
+function download(value: unknown, name: string) { return new NextResponse(JSON.stringify(value, null, 2), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' } }); }
+export const GET = handle;
+export const POST = handle;

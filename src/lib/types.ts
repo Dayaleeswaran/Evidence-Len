@@ -1,0 +1,13 @@
+export const labels = ['Supported', 'Partially supported', 'Contradicted', 'Mixed evidence', 'Insufficient evidence'] as const;
+export type Label = typeof labels[number];
+export type Issue = { kind: string; message: string; location?: string };
+export type Chunk = { id: string; sourceId: string; text: string; start: number; end: number; line: number };
+export type Source = { id: string; projectId: string; name: string; type: string; hash: string; text: string; chunks: Chunk[]; issues: Issue[]; status: 'ready' | 'partial' | 'error'; createdAt: string; origin?: string };
+export type Project = { id: string; title: string; question: string; createdAt: string };
+export type Evidence = { id: string; sourceId: string; chunkId: string; claim: string; excerpt: string; start: number; end: number; line: number; relationship: 'supports' | 'opposes' | 'contextual'; limitations: string[]; methods: string; citationStatus: 'validated' };
+export type Assessment = { id: string; claim: string; label: Label; rationale: string; evidenceIds: string[]; limitations: string[] };
+export type Sentence = { text: string; evidenceIds: string[] };
+export type TraceEvent = { id: number; runId: string; time: string; stage: string; event: string; details: unknown };
+export type Run = { id: string; projectId: string; status: 'running' | 'complete' | 'partial' | 'failed' | 'cancelled'; stage: string; mode: 'live' | 'demo'; model: string; promptVersion: string; createdAt: string; finishedAt?: string; sourceIds: string[]; evidence: Evidence[]; assessments: Assessment[]; answer: Sentence[]; coverage: string; error?: string; tokens: number };
+export type Workspace = { project: Project; sources: Source[]; runs: Run[] };
+export type NewsItem = { id: string; title: string; url: string; publisher: string; published: string; summary: string };

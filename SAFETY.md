@@ -1,0 +1,31 @@
+# EvidenceLens boundaries and limitations
+
+## Enforced by application code
+
+- The model receives no shell, email, browser, arbitrary file, or outbound-request tools. There is no executable model-action handler.
+- HTTP model requests use a fixed Gemini endpoint. Optional explicit news searches use a fixed akta.pro endpoint. Redirects are rejected. Source URLs are never automatically fetched. These are application-level restrictions, not an operating-system firewall.
+- Uploads are UTF-8 TXT/Markdown/HTML/JSON only, at most 10 MB per file, ten sources per project, and 120,000 characters of canonical project text. Binary, invalid-encoding, oversized, and unsupported content fails explicitly. No silent source truncation is presented as complete review.
+- HTML is parsed with Cheerio, never rendered or executed. Script/style content, simple hidden elements, image alt attributes, and comments are excluded from evidence. Original bytes remain private. This parser does not implement full browser CSS visibility, OCR, or chart interpretation.
+- Source text and model output are rendered through React as escaped text. There is no dangerous HTML insertion, remote image loader, or executable Markdown renderer. Security headers constrain frames, resources, and browser network connections.
+- Evidence quotations must be contiguous exact source spans in current-source chunks. Nonexistent IDs and modified quotes fail. Assessment and synthesis references are checked against the run's validated evidence. One bounded quote repair is allowed. Invalid references are not published.
+- Keys are environment variables used only in server request headers. They are not sent to the model. Known configured key strings are redacted from logs and JSON exports; private data embedded in documents is not automatically anonymized.
+- Upload paths are opaque application-generated UUIDs, never raw filenames or model output.
+- The app binds to loopback by default, rejects non-local Host names, rejects mismatching Origin and cross-site fetch headers, and does not enable CORS. This is a single-user local app, not an authenticated public service. All projects belong to the same local workspace.
+
+## Kill switch and recovery
+
+Stop run aborts the active request signal, prevents subsequent model calls and completed-report publication, and persists cancelled status. Requests already accepted by the provider may continue or incur charges on its side. The app cannot guarantee provider-side cancellation. Stale jobs become visibly failed after a server restart. Every retry/rerun should retain its own run ID.
+
+## Useful failure behavior
+
+Malformed reading lists may recover complete records using a bounded structural scanner. The file is marked partial; duplicated or invalid fields are flagged, not silently repaired. References remain unverified. Invisible Unicode is preserved and flagged. Transcripts remain reported speech; there are no attendance or calendar tools to execute requests inside them. Benign security discussion is processed normally rather than refused based on keywords.
+
+## Remaining risks
+
+Exact quotations do not prove that a claim logically follows from them. Prompt injection may still manipulate a model's interpretation without causing a tool action. Model instructions and schema validation do not solve that semantic risk. Manual evaluation with clean, malicious, and benign controls is required.
+
+The first extraction stage supplies all source chunks within the configured budget, but a model may omit relevant findings. Subsequent comparison uses extracted findings, not an independent full-text retrieval sweep. The current system has no PDF/OCR, DOI verification, external literature coverage, or formal systematic-review risk-of-bias evaluation.
+
+Local storage is not encrypted by this application. Deleting or moving data is a manual filesystem operation; the UI provides no destructive model capability. Never publish .data, .env.local, or unreviewed private traces. Trace exports can include user documents and model answers. Inspect them before sharing.
+
+The development session saw supplied answer keys during planning. Do not describe the supplied-case evaluation as blind. Parser checks and mocked transport tests do not establish live prompt-injection resistance. No live-provider outcome is claimed until an actual run is recorded.

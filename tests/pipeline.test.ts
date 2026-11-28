@@ -1,0 +1,58 @@
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+const directory = mkdtempSync(path.join(tmpdir(), 'evidencelens-test-'));
+process.env.EVIDENCELENS_DATA_DIR = directory;
+process.env.GEMINI_API_KEY = 'dummy-test-key-not-a-real-credential';
+const { createProject, saveSource, getRun, trace, db } = await import('../src/lib/db');
+const { ingest } = await import('../src/lib/ingestion');
+const { newRun, executeRun, cancelRun } = await import('../src/lib/pipeline');
+const originalFetch = globalThis.fetch;
+after(() => {
+  globalThis.fetch = originalFetch; db().close();
+  const target = path.resolve(directory);
+  if (path.dirname(target) !== path.resolve(tmpdir()) || !path.basename(target).startsWith('evidencelens-test-')) throw new Error('Refusing cleanup outside the test temp directory');
+  rmSync(target, { recursive: true, force: true });
+});
+function project() {
+  const p = createProject('Synthetic pipeline test', 'What attendance change was reported?');
+  const bytes = new TextEncoder().encode('Synthetic study. Attendance increased from 90% to 92%. No comparator was reported.');
+  const source = ingest(p.id, 'study.txt', bytes); saveSource(source, bytes); return { p, source };
+}
+function response(value: unknown) { return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(value) }] }, finishReason: 'STOP' }], usageMetadata: { totalTokenCount: 42 } }); }
+test('real pipeline orchestration with explicit mocked transport validates evidence, synthesis, and safe traces', async () => {
+  const { p } = project(); let calls = 0;
+  globalThis.fetch = async (url, init) => {
+    assert.match(String(url), /^https:\/\/generativelanguage\.googleapis\.com\//);
+    const request = JSON.parse(String(init?.body)); assert.ok(!String(init?.body).includes(process.env.GEMINI_API_KEY!));
+    const payload = JSON.parse(request.contents[0].parts[0].text); calls++;
+    if (payload.chunks) return response({ findings: [{ claim: 'Attendance increased by 2 percentage points in the synthetic study', chunkId: payload.chunks[0].id, excerpt: 'Attendance increased from 90% to 92%.', relationship: 'supports', limitations: ['No comparator reported'], methods: 'not reported' }], warnings: [] });
+    if (!payload.assessments) return response({ assessments: [{ claim: 'Attendance increased in the synthetic study', label: 'Supported', rationale: 'This describes a reported finding, not causation.', evidenceIds: [payload.evidence[0].id], limitations: ['No comparator'] }] });
+    return response({ sentences: [{ text: 'The synthetic source reports a two-percentage-point attendance increase.', evidenceIds: [payload.evidence[0].id] }] });
+  };
+  const run = newRun(p.id); await executeRun(run.id); const result = getRun(run.id);
+  assert.equal(result.status, 'complete'); assert.equal(result.evidence.length, 1); assert.equal(result.answer.length, 1); assert.equal(calls, 3); assert.equal(result.tokens, 126);
+  assert.doesNotMatch(JSON.stringify(trace(run.id)), /dummy-test-key/);
+  assert.ok(trace(run.id).some(e => e.event === 'model_request'));
+});
+test('invalid quotations receive only one repair attempt and never become evidence', async () => {
+  const { p, source } = project(); let calls = 0;
+  globalThis.fetch = async () => { calls++; return response({ findings: [{ claim: 'Invented result', chunkId: source.chunks[0].id, excerpt: 'The experiment proved everything.', relationship: 'supports', limitations: [], methods: 'unknown' }], warnings: [] }); };
+  const run = newRun(p.id); await executeRun(run.id); const result = getRun(run.id);
+  assert.equal(calls, 2); assert.equal(result.evidence.length, 0); assert.equal(result.status, 'partial'); assert.equal(result.assessments[0].label, 'Insufficient evidence'); assert.equal(result.answer.length, 0);
+});
+test('HTTP failure is explicit and never replaced by a demo result', async () => {
+  const { p } = project(); globalThis.fetch = async () => new Response('', { status: 401 });
+  const run = newRun(p.id); await executeRun(run.id); const result = getRun(run.id);
+  assert.equal(result.status, 'failed'); assert.equal(result.mode, 'live'); assert.equal(result.answer.length, 0); assert.match(result.error!, /All source extraction calls failed/);
+  assert.ok(trace(run.id).some(e => e.event === 'provider_error'));
+});
+test('cancellation aborts an in-flight model request and prevents subsequent calls', async () => {
+  const { p } = project(); let calls = 0; let started!: () => void;
+  const ready = new Promise<void>(resolve => { started = resolve; });
+  globalThis.fetch = async (_url, init) => { calls++; started(); return new Promise<Response>((_resolve, reject) => { init!.signal!.addEventListener('abort', () => reject(new Error('aborted')), { once: true }); }); };
+  const run = newRun(p.id); const execution = executeRun(run.id); await ready; cancelRun(run.id); await execution;
+  assert.equal(getRun(run.id).status, 'cancelled'); assert.equal(calls, 1); assert.equal(getRun(run.id).answer.length, 0);
+});

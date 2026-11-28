@@ -1,0 +1,36 @@
+import { test, expect } from '@playwright/test';
+test('synthetic report has working citations and exports', async ({ page }) => {
+  await page.goto('/');
+  const creation = page.waitForResponse(r => r.url().endsWith('/api/demo') && r.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Try a demo' }).click();
+  expect((await creation).status()).toBe(201);
+  await expect(page.getByText('Synthetic demo.', { exact: true })).toBeVisible({ timeout: 20000 });
+  await page.getByRole('button', { name: 'Inspect citation 1', exact: true }).first().click();
+  await expect(page.locator('.source-text mark')).toContainText('Mean examination scores changed from 68 to 69');
+  const download = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Report', exact: true }).click();
+  expect((await download).suggestedFilename()).toMatch(/evidencelens-.*\.md$/);
+  await page.getByRole('button', { name: 'Run activity', exact: true }).click();
+  await expect(page.getByText('synthetic fixture loaded', { exact: true })).toBeVisible();
+});
+test('new project accepts UTF-8 source uploads', async ({ page }) => {
+  await page.goto('/'); await page.locator('.heading-actions').getByRole('button', { name: 'New project', exact: true }).click();
+  await page.getByLabel('Project title').fill('Browser verification');
+  await page.getByLabel('Research question or claim').fill('What does the source report?');
+  await page.getByRole('button', { name: 'Create research project' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.locator('input[type=file]').setInputFiles({ name: 'browser-source.md', mimeType: 'text/markdown', buffer: Buffer.from('# Study\nThis fictional study reports 14 participants.') });
+  await expect(page.locator('.source-item').filter({ hasText: 'browser-source.md' })).toBeVisible();
+  await expect(page.locator('.source-text')).toContainText('14 participants');
+  await page.reload(); await expect(page.locator('.source-text')).toContainText('14 participants');
+});
+test('API rejects foreign origins and keeps missing-provider failures explicit', async ({ request }) => {
+  const denied = await request.post('/api/projects', { headers: { Origin: 'https://untrusted.invalid' }, data: { title: 'Blocked', question: 'Should this be created?' } });
+  expect(denied.status()).toBe(400); expect((await denied.json()).error).toContain('Cross-origin');
+  const settings = await (await request.get('/api/config')).json();
+  if (!settings.gemini) {
+    const project = await (await request.post('/api/projects', { data: { title: 'Missing provider check', question: 'Does the input support the claim?' } })).json();
+    const response = await request.post(`/api/projects/${project.id}/runs`, { data: {} });
+    expect(response.status()).toBe(400); expect((await response.json()).error).toContain('GEMINI_API_KEY');
+  }
+});
