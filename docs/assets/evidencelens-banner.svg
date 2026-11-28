@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="374" viewBox="0 0 1200 374" fill="none" role="img" aria-labelledby="title description">
+  <title id="title">EvidenceLens — Trace every claim. Understand the evidence.</title>
+  <desc id="description">A blue research banner showing a magnifying glass over source documents. Follow claims to source passages and clearer conclusions.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1200" y2="374" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0B172B"/>
+      <stop offset="0.52" stop-color="#102D50"/>
+      <stop offset="1" stop-color="#124B6A"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="110" y1="95" x2="270" y2="280" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F0F7FF"/>
+      <stop offset="1" stop-color="#BDDEFA"/>
+    </linearGradient>
+    <linearGradient id="lens" x1="194" y1="169" x2="266" y2="242" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#184E72" stop-opacity="0.88"/>
+      <stop offset="1" stop-color="#0D2A4A" stop-opacity="0.95"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="1199" height="373" rx="22" fill="url(#background)" stroke="#335A7B"/>
+
+  <!-- A quiet constellation connects the source to the inspection. -->
+  <g fill="#93C5FD" opacity="0.3">
+    <circle cx="54" cy="59" r="2"/><circle cx="325" cy="60" r="2"/>
+    <circle cx="1114" cy="65" r="2"/><circle cx="1136" cy="296" r="2"/>
+    <circle cx="330" cy="314" r="2"/><circle cx="64" cy="303" r="2"/>
+  </g>
+  <g stroke="#91CAEF" stroke-width="1.5" opacity="0.6">
+    <path d="M78 120h14m-7-7v14M311 237h14m-7-7v14"/>
+    <circle cx="282" cy="72" r="3.5"/>
+  </g>
+  <path d="M67 261C91 314 267 324 293 271C319 218 290 113 343 103" stroke="#5B9DBE" stroke-width="1.8" stroke-dasharray="4 8" opacity="0.6"/>
+  <circle cx="343" cy="103" r="6" fill="#67D8EA"/>
+  <circle cx="67" cy="261" r="6" fill="#91BEFA"/>
+  <ellipse cx="207" cy="295" rx="94" ry="12" fill="#061323" opacity="0.42"/>
+
+  <!-- Crisp vector documents remain legible at every README size. -->
+  <g transform="rotate(-8 187 187)">
+    <rect x="130" y="90" width="145" height="184" rx="12" fill="#5C9FD8" opacity="0.45"/>
+    <rect x="109" y="105" width="145" height="184" rx="12" fill="url(#paper)"/>
+    <path d="M216 105v29h38" fill="#E9F5FF"/>
+    <path d="M216 105v21a8 8 0 0 0 8 8h30" stroke="#A5CDEB" stroke-width="1.5"/>
+    <rect x="130" y="140" width="60" height="7" rx="3.5" fill="#4385BA"/>
+    <rect x="130" y="162" width="101" height="5" rx="2.5" fill="#88B4D7"/>
+    <rect x="130" y="177" width="87" height="5" rx="2.5" fill="#88B4D7"/>
+    <rect x="126" y="194" width="107" height="27" rx="5" fill="#6DCFE6" opacity="0.55"/>
+    <rect x="135" y="205" width="88" height="5" rx="2.5" fill="#397AA4"/>
+    <rect x="130" y="235" width="64" height="5" rx="2.5" fill="#88B4D7"/>
+    <rect x="130" y="250" width="84" height="5" rx="2.5" fill="#88B4D7"/>
+  </g>
+  <path d="m262 242 31 34" stroke="#071C33" stroke-width="20" stroke-linecap="round"/>
+  <path d="m262 242 31 34" stroke="#72D8EE" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="229" cy="205" r="46" fill="url(#lens)" stroke="#8AE3F2" stroke-width="7"/>
+  <path d="M204 189h44m-44 15h34m-34 15h39" stroke="#C2EEFA" stroke-width="5" stroke-linecap="round"/>
+  <path d="M198 177c7-8 16-11 25-11" stroke="#E0FAFF" stroke-width="3" stroke-linecap="round" opacity="0.65"/>
+  <circle cx="286" cy="133" r="17" fill="#123F59" stroke="#4C9EBD"/>
+  <path d="m279 133 5 5 9-10" stroke="#8BE6ED" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Product story. -->
+  <g font-family="Arial, Helvetica, sans-serif">
+    <rect x="418" y="60" width="245" height="26" rx="13" fill="#173E60" stroke="#33617E"/>
+    <circle cx="434" cy="73" r="2.5" fill="#8BE6ED"/>
+    <text x="446" y="77" fill="#C0E9F7" font-size="9" font-weight="700" letter-spacing="1.7">RESEARCH, MADE INSPECTABLE</text>
+
+    <text x="414" y="164" fill="#F3F8FF" font-size="68" font-weight="700" letter-spacing="-2.6">Evidence<tspan fill="#75DAEF">Lens</tspan></text>
+    <text x="419" y="202" fill="#8EDBF2" font-size="12" font-weight="700" letter-spacing="3.1">LESS GUESSWORK. MORE EVIDENCE.</text>
+    <text x="419" y="235" fill="#D4E6F5" font-size="17">Trace every claim. Understand the evidence.</text>
+
+    <path d="M419 260h698" stroke="#416584" stroke-opacity="0.75"/>
+    <g fill="#DCEFFC" font-size="10" font-weight="700" letter-spacing="1.6">
+      <text x="419" y="291">CLAIMS</text>
+      <text x="579" y="291">SOURCE PASSAGES</text>
+      <text x="850" y="291">CLEARER CONCLUSIONS</text>
+    </g>
+    <g stroke="#73B6D4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M508 287h42m-6-5 6 5-6 5M776 287h43m-6-5 6 5-6 5"/>
+    </g>
+    <text x="1117" y="345" fill="#8FB8D4" font-size="8" letter-spacing="1.6" text-anchor="end">A RESEARCH EVIDENCE WORKSPACE</text>
+  </g>
+</svg>
