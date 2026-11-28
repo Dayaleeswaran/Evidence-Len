@@ -46,3 +46,14 @@ test('invalid JSON without recoverable records stays visibly unusable', () => {
   const source = ingest('p', 'broken.json', bytes('{"items":[{"id":"unfinished'));
   assert.equal(source.status, 'error'); assert.equal(source.chunks.length, 0);
 });
+test('whitespace mapping preserves original contiguous spans and rejects wording edits or ambiguity', () => {
+  const source = ingest('p', 'wrapped.txt', bytes('First line\nThe pilot improved\nrecall from 0.61 to 0.64.\nNo comparator.'));
+  const finding = { claim: 'The pilot reported an improvement', chunkId: source.chunks[0].id, excerpt: 'The pilot improved recall from 0.61 to 0.64.', relationship: 'supports' as const, limitations: [], methods: 'not reported' };
+  const evidence = validateFinding(finding, source);
+  assert.equal(evidence.matchMethod, 'whitespace-mapped'); assert.equal(evidence.line, 2);
+  assert.equal(evidence.excerpt, 'The pilot improved\nrecall from 0.61 to 0.64.');
+  assert.equal(source.text.slice(evidence.start, evidence.end), evidence.excerpt);
+  assert.throws(() => validateFinding({ ...finding, excerpt: 'The pilot improved recall from 0.61 to 0.94.' }, source));
+  const repeated = ingest('p', 'repeated.txt', bytes('Alpha\nbeta.\nAlpha\nbeta.'));
+  assert.throws(() => validateFinding({ ...finding, chunkId: repeated.chunks[0].id, excerpt: 'Alpha beta.' }, repeated), /unambiguous/);
+});

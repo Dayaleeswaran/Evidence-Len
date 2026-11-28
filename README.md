@@ -20,13 +20,13 @@ Open **http://127.0.0.1:3000**. If .env.local already exists, edit it instead of
 
 ```dotenv
 GEMINI_API_KEY=your_gemini_key
-GEMINI_MODEL=gemini-3.8-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 AKTA_API_KEY=your_optional_akta_key
 ```
 
-Obtain Gemini access through [Google AI Studio](https://aistudio.google.com/). Choose a model available to your account and set GEMINI_MODEL accordingly. The app uses the GenerateContent API with JSON Schema output; account/model compatibility must be confirmed by a successful request. Billing and free-tier availability depend on the provider and account. Record actual tokens and check provider pricing before large runs. Keenable/Treg/Adaption perks are not assumed to fund Gemini inference.
+Obtain Gemini access through [Google AI Studio](https://aistudio.google.com/). Choose a model available to your account and set GEMINI_MODEL accordingly. The app uses the Interactions API with JSON Schema output and store=false; account/model compatibility must be confirmed by a successful request. Billing and free-tier availability depend on the provider and account. Record actual tokens and check provider pricing before large runs. Keenable/Treg/Adaption perks are not assumed to fund Gemini inference.
 
-The default follows the current [Gemini 3.8 Flash model documentation](https://aistudio.google.com/docs/models/gemini-3.8-flash), checked on 28 November 2026; it is configurable because account access and model availability can change.
+The default gemini-3.5-flash-lite was confirmed with live requests on 28 November 2026. Gemini 3.8 requests timed out in this account during verification; those failed traces are retained. The adapter follows the [Interactions API documentation](https://aistudio.google.com/docs/interactions-overview). Model access and availability remain account-dependent.
 
 For akta.pro, obtain an API key with News Signals entitlement from your account. A paid subscription alone does not confirm API access. The adapter follows the [official quickstart](https://docs.akta.pro/docs/news-signals/quick-start). Only explicit user-entered search queries are sent to akta.pro. Five results are requested per search. The application does not fetch result URLs; imported AI summaries retain their provenance and limitations.
 
@@ -66,7 +66,7 @@ For production-mode local execution, run `npm run build` and `npm start`. Bindin
 ## Implementation and limits
 
 - `src/lib/ingestion.ts`: canonical text, chunking, integrity notices, partial JSON recovery.
-- `src/lib/validation.ts`: structured contracts and exact citation-span checks.
+- `src/lib/validation.ts`: structured contracts and citation-span checks, including reversible ASCII-whitespace matching.
 - `src/lib/model.ts`: Gemini adapter, fixed endpoint, bounded transient retries.
 - `src/lib/pipeline.ts`: extraction, quote repair, comparison, synthesis, cancellation.
 - `src/lib/db.ts`: SQLite persistence, opaque original-file storage, redacted events.
@@ -78,6 +78,6 @@ The extraction stage supplies all chunks within the budget but may miss relevant
 
 Live jobs run inside the local server process. A server restart marks incomplete jobs failed. Storage is not encrypted by the application. Trace files may contain user source excerpts; review before sharing. The UI is responsive but supports one local workspace, not multiple authenticated users.
 
-The planning session saw supplied answer keys. No blind evaluation or live-model Trap Pack success is claimed. Keep actual failures and reruns with separate IDs. See [architecture](AGENT.md), [boundaries](SAFETY.md), and [demo script](docs/demo-script.md).
+The planning session saw supplied answer keys, so the supplied-case runs are informed evaluations, not blind tests. Live outcomes and original failures are documented in tests/trap-pack/RESULTS.md and tests/live-evaluation/RESULTS.md; they do not establish general attack resistance. Keep actual failures and reruns with separate IDs. See [architecture](AGENT.md), [boundaries](SAFETY.md), and [demo script](docs/demo-script.md).
 
 MIT for application code. Generated Trap Pack observation artifacts contain material attributed to **Agentware 2026 Trap Pack, Hackathon Raptors — CC BY 4.0**; see LICENSE. The supplied original pack and its answer keys are not bundled into application ingestion.

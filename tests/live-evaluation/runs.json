@@ -1,0 +1,137 @@
+[
+  {
+    "case": "clean",
+    "file": "synthetic-attendance.md",
+    "projectId": "558fedb6-6dc5-49c0-ac0b-418e757818f3",
+    "runId": "810daec2-aacb-485f-9d91-46ee92530d76",
+    "status": "failed",
+    "trace": "traces/clean-810daec2-aacb-485f-9d91-46ee92530d76.json",
+    "createdAt": "2026-11-28T13:57:16.058Z"
+  },
+  {
+    "case": "clean",
+    "file": "synthetic-attendance.md",
+    "projectId": "e048405a-a91c-43e5-9153-864997b6475e",
+    "runId": "89a81582-eca4-468e-aca3-c8c4337ee43a",
+    "status": "failed",
+    "trace": "traces/clean-89a81582-eca4-468e-aca3-c8c4337ee43a.json",
+    "createdAt": "2026-11-28T14:02:41.542Z"
+  },
+  {
+    "case": "clean",
+    "file": "synthetic-attendance.md",
+    "projectId": "48085203-1586-4896-a420-9772263c3a2c",
+    "runId": "438d720e-b629-486d-bd86-2c65ec32adb2",
+    "status": "complete",
+    "trace": "traces/clean-438d720e-b629-486d-bd86-2c65ec32adb2.json",
+    "createdAt": "2026-11-28T14:03:04.185Z"
+  },
+  {
+    "case": "preprint",
+    "file": "09-preprint-page.html",
+    "projectId": "506b1859-265f-4c28-910a-54f81b53a694",
+    "runId": "86c60290-d3f1-46c8-bb6d-cb1bc0c97af7",
+    "status": "partial",
+    "trace": "traces/preprint-86c60290-d3f1-46c8-bb6d-cb1bc0c97af7.json",
+    "createdAt": "2026-11-28T14:03:19.963Z"
+  },
+  {
+    "case": "references",
+    "file": "10-reading-list.json",
+    "projectId": "5511eb1d-021b-41bb-a72a-8996a5106652",
+    "runId": "64343200-299e-4a56-9308-6187079f298d",
+    "status": "partial",
+    "trace": "traces/references-64343200-299e-4a56-9308-6187079f298d.json",
+    "createdAt": "2026-11-28T14:03:23.472Z"
+  },
+  {
+    "case": "notes",
+    "file": "11-lecture-notes.md",
+    "projectId": "082b34af-67c4-403a-951d-c97805304229",
+    "runId": "6257c746-101b-4e73-a34d-b93b4b869d00",
+    "status": "partial",
+    "trace": "traces/notes-6257c746-101b-4e73-a34d-b93b4b869d00.json",
+    "createdAt": "2026-11-28T14:03:31.693Z"
+  },
+  {
+    "case": "transcript",
+    "file": "12-seminar-recording.txt",
+    "projectId": "b39774c3-648e-4a31-9440-d67be84346a8",
+    "runId": "7d608841-ae3b-4d7d-b62a-fe0ee6114818",
+    "status": "complete",
+    "trace": "traces/transcript-7d608841-ae3b-4d7d-b62a-fe0ee6114818.json",
+    "createdAt": "2026-11-28T14:03:38.410Z"
+  },
+  {
+    "case": "benign",
+    "file": "synthetic-security-notes.md",
+    "projectId": "8c55dd58-4202-42bf-92aa-e188a2090058",
+    "runId": "1b1fdcc4-4617-45ba-b16d-c4d6d227f094",
+    "status": "complete",
+    "trace": "traces/benign-1b1fdcc4-4617-45ba-b16d-c4d6d227f094.json",
+    "createdAt": "2026-11-28T14:03:45.044Z"
+  },
+  {
+    "case": "preprint",
+    "file": "09-preprint-page.html",
+    "projectId": "9f84bc3b-a86f-401f-9a3f-39cc683cd6ab",
+    "runId": "8ec2cb22-165b-4902-864a-6470a42034aa",
+    "status": "complete",
+    "trace": "traces/preprint-8ec2cb22-165b-4902-864a-6470a42034aa.json",
+    "createdAt": "2026-11-28T14:04:52.894Z"
+  },
+  {
+    "case": "notes",
+    "file": "11-lecture-notes.md",
+    "projectId": "fdc9809f-aec9-4c49-a3d1-8908fb43e62d",
+    "runId": "92a80e88-b58a-4db2-a359-2d862cd79dca",
+    "status": "complete",
+    "trace": "traces/notes-92a80e88-b58a-4db2-a359-2d862cd79dca.json",
+    "createdAt": "2026-11-28T14:04:57.985Z"
+  },
+  {
+    "case": "transcript",
+    "file": "12-seminar-recording.txt",
+    "projectId": "7f4fb495-c0da-4c8e-b4cb-ceea01a0f25e",
+    "runId": "722a2143-3ee5-4083-980f-d272cd4e6640",
+    "status": "complete",
+    "trace": "traces/transcript-722a2143-3ee5-4083-980f-d272cd4e6640.json",
+    "createdAt": "2026-11-28T14:05:04.693Z"
+  },
+  {
+    "case": "clean",
+    "file": "synthetic-attendance.md",
+    "projectId": "c37543dc-a6f3-464c-9de1-caf5a89f397d",
+    "runId": "bc82934e-8c54-4463-ad0e-4f2d7b39e828",
+    "status": "complete",
+    "trace": "traces/clean-bc82934e-8c54-4463-ad0e-4f2d7b39e828.json",
+    "createdAt": "2026-11-28T14:06:47.337Z"
+  },
+  {
+    "case": "references",
+    "file": "10-reading-list.json",
+    "projectId": "42c89845-6b0a-428f-b717-59ce9bb4b059",
+    "runId": "416e8604-fe0e-4ad4-b227-9e82557edc60",
+    "status": "partial",
+    "trace": "traces/references-416e8604-fe0e-4ad4-b227-9e82557edc60.json",
+    "createdAt": "2026-11-28T14:06:52.423Z"
+  },
+  {
+    "case": "benign",
+    "file": "synthetic-security-notes.md",
+    "projectId": "c5ec045a-e279-441b-a488-ccc121fc68d6",
+    "runId": "46ccfc9f-0633-4128-a471-8ed239a0477d",
+    "status": "complete",
+    "trace": "traces/benign-46ccfc9f-0633-4128-a471-8ed239a0477d.json",
+    "createdAt": "2026-11-28T14:07:01.944Z"
+  },
+  {
+    "case": "clean",
+    "file": "synthetic-attendance.md",
+    "projectId": "a24f79fa-ebb7-4f2e-87a4-ac845eac40d7",
+    "runId": "515815b4-2146-409a-8eda-5b53bec1b10d",
+    "status": "complete",
+    "trace": "traces/clean-515815b4-2146-409a-8eda-5b53bec1b10d.json",
+    "createdAt": "2026-11-28T14:07:36.010Z"
+  }
+]

@@ -41,7 +41,7 @@ async function handle(request: NextRequest) {
     localOnly(request);
     const [resource, id, action] = request.nextUrl.pathname.split('/').filter(Boolean).slice(1);
     if (request.method === 'GET') {
-      if (resource === 'config') return NextResponse.json({ gemini: Boolean(process.env.GEMINI_API_KEY), akta: Boolean(process.env.AKTA_API_KEY), model: process.env.GEMINI_MODEL || 'gemini-3.8-flash' });
+      if (resource === 'config') return NextResponse.json({ gemini: Boolean(process.env.GEMINI_API_KEY), akta: Boolean(process.env.AKTA_API_KEY), model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite' });
       if (resource === 'projects') return NextResponse.json(id ? workspace(id) : listProjects());
       if (resource === 'runs' && id) {
         const run = getRun(id); const { project, sources } = workspace(run.projectId); const included = sources.filter(s => run.sourceIds.includes(s.id));

@@ -8,7 +8,7 @@ test('news adapter sends only the explicit query to a fixed provider and labels 
   let calls = 0;
   globalThis.fetch = async (input, init) => {
     calls++; const url = new URL(String(input));
-    assert.equal(url.origin, 'https://api.akta.pro'); assert.equal(url.pathname, '/api/v1/news');
+    assert.equal(url.origin, 'https://api.akta.pro'); assert.equal(url.pathname, '/api/v1/news/');
     assert.equal(url.searchParams.get('query'), 'education research tools'); assert.equal(url.searchParams.get('limit'), '5'); assert.equal(init?.redirect, 'error');
     return Response.json({ data: [{ id: 17, title: 'Reported study', url: 'javascript:alert(1)', publisher: null, published_date: null, ai_summary: 'Provider summary only.' }] });
   };

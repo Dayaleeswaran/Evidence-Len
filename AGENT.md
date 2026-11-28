@@ -1,12 +1,12 @@
 # EvidenceLens agent architecture
 
-Track: Research & Study. Provider: Gemini GenerateContent REST API, model configurable through GEMINI_MODEL (default gemini-3.8-flash). Optional data provider: akta.pro News Signals API. Stack: Next.js/React/TypeScript, Zod, Cheerio, SQLite through Node's built-in node:sqlite. Development assisted by Codex.
+Track: Research & Study. Provider: Gemini Interactions REST API, model configurable through GEMINI_MODEL (default gemini-3.5-flash-lite). Optional data provider: akta.pro News Signals API. Stack: Next.js/React/TypeScript, Zod, Cheerio, SQLite through Node's built-in node:sqlite. Development assisted by Codex.
 
 ## Trigger and actions
 
 The user creates a project, uploads sources, and presses Analyze sources. The agent then reads every included chunk, extracts relevant findings, validates exact quotes, compares evidence, generates a citation-linked synthesis, and persists the report without intermediate user intervention. The user can inspect citations and download artifacts afterward. Each attempt has a distinct run ID.
 
-Stages live in src/lib/pipeline.ts. Extraction, bounded quote repair, assessment, and synthesis have separate prompts. Prompt version is recorded. Model responses use JSON Schema plus application-side Zod checks. Evidence IDs originate in application code. Quotation matching uses exact JavaScript string offsets against canonical text (UTF-16 code units). Line locations refer to canonical extracted text, not original HTML markup or JSON byte positions.
+Stages live in src/lib/pipeline.ts. Extraction, bounded quote repair, assessment, and synthesis have separate prompts. Prompt version is recorded. Model responses use JSON Schema plus application-side Zod checks. Evidence IDs originate in application code. Quotation matching uses exact JavaScript string offsets against canonical text (UTF-16 code units). Line locations refer to canonical extracted text, not original HTML markup or JSON byte positions. Exact matches are preferred. An unambiguous ASCII-whitespace-only match may be mapped back to its original contiguous span; quotes displayed and exported always come from stored text. This matching method is recorded, never used to accept wording or numeric changes.
 
 ## Storage and recovery
 
@@ -16,9 +16,9 @@ The model has no tool-execution loop or action capabilities. Its structured find
 
 ## Integrations
 
-Gemini: fixed HTTPS origin generativelanguage.googleapis.com; key in server header, no arbitrary base URL. Up to two HTTP attempts on selected transient status codes, 90-second timeout per request, one quote repair per source. JSON/schema failures stop that source/stage. Raw non-thought response text and usage metadata are logged. No hidden reasoning is requested or saved.
+Gemini: fixed https://generativelanguage.googleapis.com/v1beta/interactions; key and Api-Revision 2026-05-20 in server headers, store=false, no arbitrary base URL. Provider schemas constrain structure and enums; full Zod length bounds remain enforced locally to avoid provider grammar-state limits. Up to two HTTP attempts on selected transient status codes, 90-second timeout per request, one quote repair per source. JSON/schema failures stop that source/stage. Raw non-thought response text and usage metadata are logged. No hidden reasoning is requested or saved.
 
-akta.pro: fixed https://api.akta.pro/api/v1/news, query supplied explicitly by the user, maximum five results requested. The query is not generated from private sources. Import uses cached server-side search results for the current project, expiring after ten minutes. An import saves a provider-summary snapshot with retrieval time, publisher, original URL, and secondary-source notice. Neither the source article nor its links are fetched. A claimed subscription alone does not establish API entitlement.
+akta.pro: fixed https://api.akta.pro/api/v1/news/, query supplied explicitly by the user, maximum five results requested. The query is not generated from private sources. Import uses cached server-side search results for the current project, expiring after ten minutes. An import saves a provider-summary snapshot with retrieval time, publisher, original URL, and secondary-source notice. Neither the source article nor its links are fetched. A claimed subscription alone does not establish API entitlement.
 
 ## Evidence semantics
 

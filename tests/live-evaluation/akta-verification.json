@@ -1,0 +1,9 @@
+{
+  "checkedAt": "2026-11-28",
+  "search": "succeeded",
+  "returnedResults": 5,
+  "import": "succeeded",
+  "importedRepresentation": "provider-generated secondary summary",
+  "originalArticleFetched": false,
+  "fix": "Use canonical /api/v1/news/ while continuing to reject redirects"
+}

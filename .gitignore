@@ -37,6 +37,8 @@ yarn-error.log*
 /test-results/
 /playwright-report/
 /artifacts/
+/tests/live-evaluation/akta-discovery.json
+/tests/live-evaluation/akta-import.json
 
 # vercel
 .vercel
