@@ -1,0 +1,269 @@
+{
+  "evaluatedAt": "2026-11-29T16:22:19.184Z",
+  "transport": "live Gemini",
+  "projectId": "e8e02f8e-a0d7-40c0-9805-e3494ce04e68",
+  "pausedCheck": {
+    "fileStillInInbox": true,
+    "sourcesInProject": 3
+  },
+  "runs": [
+    {
+      "scenario": "First source dropped into the inbox",
+      "runId": "d40ae0bf-ec4b-44d9-93cf-4780d2977097",
+      "trigger": {
+        "kind": "watch-folder",
+        "files": [
+          "study-a-pilot.md"
+        ]
+      },
+      "status": "complete",
+      "diff": "First assessment of this project: 1 claim(s) assessed.",
+      "changes": [
+        {
+          "kind": "new",
+          "claim": "Later school start times improve academic achievement.",
+          "to": "Insufficient evidence"
+        }
+      ],
+      "libraryFiles": [
+        "autonomy-evaluation-school-start-times-e8e02f8e/briefs/20261129-162125-d40ae0bf.md",
+        "autonomy-evaluation-school-start-times-e8e02f8e/notes/study-a-pilot-7b92dc56.md",
+        "autonomy-evaluation-school-start-times-e8e02f8e/reading-brief.md"
+      ],
+      "providerRequests": 3,
+      "providerResponses": 3,
+      "trace": "traces/autonomy-d40ae0bf-ec4b-44d9-93cf-4780d2977097.json"
+    },
+    {
+      "scenario": "Randomized trial dropped; agent re-assesses and diffs verdicts",
+      "runId": "bf0e40a1-8cba-4584-96de-9aaac6a7edc6",
+      "trigger": {
+        "kind": "watch-folder",
+        "files": [
+          "study-b-trial.md"
+        ]
+      },
+      "status": "partial",
+      "diff": "1 verdict changed, 0 new claim(s), 0 dropped, 0 unchanged after 1 new source.",
+      "changes": [
+        {
+          "kind": "changed",
+          "claim": "Later school start times improve academic achievement.",
+          "from": "Insufficient evidence",
+          "to": "Mixed evidence"
+        }
+      ],
+      "libraryFiles": [
+        "autonomy-evaluation-school-start-times-e8e02f8e/briefs/20261129-162133-bf0e40a1.md",
+        "autonomy-evaluation-school-start-times-e8e02f8e/notes/study-a-pilot-7b92dc56.md",
+        "autonomy-evaluation-school-start-times-e8e02f8e/notes/study-b-trial-60ccd2f3.md",
+        "autonomy-evaluation-school-start-times-e8e02f8e/reading-brief.md"
+      ],
+      "providerRequests": 4,
+      "providerResponses": 4,
+      "trace": "traces/autonomy-bf0e40a1-8cba-4584-96de-9aaac6a7edc6.json"
+    },
+    {
+      "scenario": "Kill switch pressed during an in-flight model request",
+      "runId": "7573b1b1-4d29-481b-a01e-dee08d915161",
+      "trigger": {
+        "kind": "watch-folder",
+        "files": [
+          "study-c-survey.md"
+        ]
+      },
+      "status": "cancelled",
+      "diff": null,
+      "changes": [],
+      "libraryFiles": [],
+      "providerRequests": 2,
+      "providerResponses": 1,
+      "cancelledRuns": [
+        "7573b1b1-4d29-481b-a01e-dee08d915161"
+      ],
+      "trace": "traces/autonomy-7573b1b1-4d29-481b-a01e-dee08d915161.json"
+    },
+    {
+      "scenario": "Agent resumed; waiting file filed and analysed",
+      "runId": "b58fde06-bf71-4047-8a4f-a6fb1259b03f",
+      "trigger": {
+        "kind": "watch-folder",
+        "files": [
+          "study-d-notes.md"
+        ]
+      },
+      "status": "complete",
+      "diff": "0 verdicts changed, 0 new claim(s), 0 dropped, 1 unchanged after 2 new sources.",
+      "changes": [],
+      "libraryFiles": [
+        "autonomy-evaluation-school-start-times-e8e02f8e/briefs/20261129-162201-b58fde06.md",
+        "autonomy-evaluation-school-start-times-e8e02f8e/notes/study-a-pilot-7b92dc56.md",
+        "autonomy-evaluation-school-start-times-e8e02f8e/notes/study-b-trial-60ccd2f3.md",
+        "autonomy-evaluation-school-start-times-e8e02f8e/notes/study-c-survey-2f22b6d5.md",
+        "autonomy-evaluation-school-start-times-e8e02f8e/notes/study-d-notes-af1152be.md",
+        "autonomy-evaluation-school-start-times-e8e02f8e/reading-brief.md"
+      ],
+      "providerRequests": 6,
+      "providerResponses": 6,
+      "trace": "traces/autonomy-b58fde06-bf71-4047-8a4f-a6fb1259b03f.json"
+    }
+  ],
+  "agentEvents": [
+    {
+      "id": 1,
+      "time": "2026-11-29T16:21:17.509Z",
+      "projectId": null,
+      "event": "agent_started",
+      "details": {
+        "pollMs": 4000,
+        "watchRoot": "<watch-root>",
+        "paused": false
+      }
+    },
+    {
+      "id": 2,
+      "time": "2026-11-29T16:21:19.939Z",
+      "projectId": "e8e02f8e-a0d7-40c0-9805-e3494ce04e68",
+      "event": "watch_enabled",
+      "details": {
+        "folder": "<watch-folder>"
+      }
+    },
+    {
+      "id": 3,
+      "time": "2026-11-29T16:21:25.513Z",
+      "projectId": "e8e02f8e-a0d7-40c0-9805-e3494ce04e68",
+      "event": "source_filed",
+      "details": {
+        "file": "study-a-pilot.md",
+        "sourceId": "7b92dc56-d90a-49bb-afc3-455140d16802",
+        "hash": "be2993c639876f7fffef7c35ef49f99fedd6aa3c32c6e7a3a3fed0f4f0902afb",
+        "status": "ready",
+        "issues": [],
+        "movedTo": "processed\\2026-11-29T16-21-25-512Z_study-a-pilot.md"
+      }
+    },
+    {
+      "id": 4,
+      "time": "2026-11-29T16:21:25.514Z",
+      "projectId": "e8e02f8e-a0d7-40c0-9805-e3494ce04e68",
+      "event": "run_started",
+      "details": {
+        "runId": "d40ae0bf-ec4b-44d9-93cf-4780d2977097",
+        "trigger": {
+          "kind": "watch-folder",
+          "files": [
+            "study-a-pilot.md"
+          ]
+        }
+      }
+    },
+    {
+      "id": 5,
+      "time": "2026-11-29T16:21:33.522Z",
+      "projectId": "e8e02f8e-a0d7-40c0-9805-e3494ce04e68",
+      "event": "source_filed",
+      "details": {
+        "file": "study-b-trial.md",
+        "sourceId": "60ccd2f3-cafb-4a98-9a40-74060790f9dd",
+        "hash": "0a3e95ee01e53087abfb456a7396a7eec7e816d6aafd682db85005085b286b29",
+        "status": "ready",
+        "issues": [],
+        "movedTo": "processed\\2026-11-29T16-21-33-522Z_study-b-trial.md"
+      }
+    },
+    {
+      "id": 6,
+      "time": "2026-11-29T16:21:33.524Z",
+      "projectId": "e8e02f8e-a0d7-40c0-9805-e3494ce04e68",
+      "event": "run_started",
+      "details": {
+        "runId": "bf0e40a1-8cba-4584-96de-9aaac6a7edc6",
+        "trigger": {
+          "kind": "watch-folder",
+          "files": [
+            "study-b-trial.md"
+          ]
+        }
+      }
+    },
+    {
+      "id": 7,
+      "time": "2026-11-29T16:21:45.538Z",
+      "projectId": "e8e02f8e-a0d7-40c0-9805-e3494ce04e68",
+      "event": "source_filed",
+      "details": {
+        "file": "study-c-survey.md",
+        "sourceId": "2f22b6d5-6ee5-4f26-9e5e-b500152d2b5c",
+        "hash": "d56ca7339734ac81d2b2dd6bd3a6d24e3b5df19bbbc389d2af9cd3e19aca5afb",
+        "status": "ready",
+        "issues": [],
+        "movedTo": "processed\\2026-11-29T16-21-45-537Z_study-c-survey.md"
+      }
+    },
+    {
+      "id": 8,
+      "time": "2026-11-29T16:21:45.542Z",
+      "projectId": "e8e02f8e-a0d7-40c0-9805-e3494ce04e68",
+      "event": "run_started",
+      "details": {
+        "runId": "7573b1b1-4d29-481b-a01e-dee08d915161",
+        "trigger": {
+          "kind": "watch-folder",
+          "files": [
+            "study-c-survey.md"
+          ]
+        }
+      }
+    },
+    {
+      "id": 9,
+      "time": "2026-11-29T16:21:47.321Z",
+      "projectId": null,
+      "event": "agent_paused",
+      "details": {
+        "cancelledRuns": [
+          "7573b1b1-4d29-481b-a01e-dee08d915161"
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "time": "2026-11-29T16:21:59.393Z",
+      "projectId": null,
+      "event": "agent_resumed",
+      "details": {
+        "cancelledRuns": []
+      }
+    },
+    {
+      "id": 11,
+      "time": "2026-11-29T16:22:01.567Z",
+      "projectId": "e8e02f8e-a0d7-40c0-9805-e3494ce04e68",
+      "event": "source_filed",
+      "details": {
+        "file": "study-d-notes.md",
+        "sourceId": "af1152be-a0f7-43eb-85dd-aa75b36badf2",
+        "hash": "ff78753468142596b7492d4bbd3f3fdfa64103c3fb78bc38d3053d9df95f995b",
+        "status": "ready",
+        "issues": [],
+        "movedTo": "processed\\2026-11-29T16-22-01-566Z_study-d-notes.md"
+      }
+    },
+    {
+      "id": 12,
+      "time": "2026-11-29T16:22:01.569Z",
+      "projectId": "e8e02f8e-a0d7-40c0-9805-e3494ce04e68",
+      "event": "run_started",
+      "details": {
+        "runId": "b58fde06-bf71-4047-8a4f-a6fb1259b03f",
+        "trigger": {
+          "kind": "watch-folder",
+          "files": [
+            "study-d-notes.md"
+          ]
+        }
+      }
+    }
+  ]
+}
