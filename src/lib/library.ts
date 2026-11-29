@@ -56,8 +56,8 @@ export function changesMarkdown(diff: RunDiff | undefined) {
   for (const change of diff.changes) {
     if (change.kind === 'unchanged') continue;
     const evidence = change.addedEvidenceIds.length ? ` (${change.addedEvidenceIds.length} passage(s) from new sources)` : '';
-    if (change.kind === 'changed') lines.push(`- **Changed:** ${change.claim}: ${change.from} → **${change.to}**${evidence}`);
-    if (change.kind === 'new') lines.push(`- **New claim:** ${change.claim}: **${change.to}**${evidence}`);
+    if (change.kind === 'changed') lines.push(`- **Changed:** ${change.claim} — ${change.from} → **${change.to}**${evidence}`);
+    if (change.kind === 'new') lines.push(`- **New claim:** ${change.claim} — **${change.to}**${evidence}`);
     if (change.kind === 'dropped') lines.push(`- **No longer assessed:** ${change.claim} (was ${change.from})`);
   }
   return lines.join('\n');
