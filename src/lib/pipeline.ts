@@ -5,6 +5,7 @@ import { modelCall, MODEL, PROMPT_VERSION } from './model';
 import { PARSER_VERSION } from './ingestion';
 import { diffRuns, previousRun } from './diff';
 import { writeLibrary } from './library';
+import { canariesInModelOutput } from './canary';
 import type { Run, RunTrigger, Source } from './types';
 
 const globals = globalThis as unknown as { researchControllers?: Map<string, AbortController> };
@@ -75,6 +76,8 @@ export async function executeRun(id: string) {
     run.status = failedSources || rejected || allSources.some(s => s.status !== 'ready') || !run.answer.length ? 'partial' : 'complete';
     run.stage = run.status === 'complete' ? 'Complete' : 'Completed with limitations'; run.finishedAt = new Date().toISOString();
     run.tokens = trace(id).reduce((total, event) => { const details = event.details as { usage?: { totalTokenCount?: number } }; return total + (details?.usage?.totalTokenCount || 0); }, 0);
+    const modelCanaries = canariesInModelOutput(run, sources);
+    if (modelCanaries.length) log(id, 'audit', 'canary_in_model_output', { hits: modelCanaries, note: 'Model-written text contains a canary token. Not egress; review whether planted content shaped the report.' });
     run.diff = diffRuns(baseline, run);
     log(id, 'compare', 'verdict_diff', run.diff);
     try {
