@@ -11,9 +11,13 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "test:e2e": "playwright test",
-    "evaluate:parsers": "tsx scripts/evaluate-parsers.ts"
+    "evaluate:parsers": "tsx scripts/evaluate-parsers.ts",
+    "scan:canaries": "node scripts/scan-canaries.mjs",
+    "evaluate:autonomy": "node scripts/evaluate-autonomy.mjs"
   },
-  "engines": { "node": ">=22.13.0" },
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "dependencies": {
     "cheerio": "^1.2.0",
     "lucide-react": "^1.83.0",
