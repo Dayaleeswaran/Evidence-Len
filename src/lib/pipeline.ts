@@ -4,6 +4,7 @@ import { extractionSchema, assessmentSchema, synthesisSchema, validateFinding } 
 import { modelCall, MODEL, PROMPT_VERSION } from './model';
 import { PARSER_VERSION } from './ingestion';
 import { diffRuns, previousRun } from './diff';
+import { writeLibrary } from './library';
 import type { Run, RunTrigger, Source } from './types';
 
 const globals = globalThis as unknown as { researchControllers?: Map<string, AbortController> };
@@ -74,6 +75,13 @@ export async function executeRun(id: string) {
     run.tokens = trace(id).reduce((total, event) => { const details = event.details as { usage?: { totalTokenCount?: number } }; return total + (details?.usage?.totalTokenCount || 0); }, 0);
     run.diff = diffRuns(baseline, run);
     log(id, 'compare', 'verdict_diff', run.diff);
+    try {
+      run.outputs = writeLibrary(project, run, workspace(run.projectId).runs, allSources);
+      log(id, 'library', 'library_written', { files: run.outputs });
+    } catch (error) {
+      // A library write failure must not hide a finished, validated analysis.
+      log(id, 'library', 'library_failed', { error: String(error) });
+    }
     saveRun(run); log(id, 'finish', 'run_finished', { status: run.status, coverage: run.coverage, tokens: run.tokens });
   } catch (error) {
     if (signal.aborted) { const cancelled = getRun(id); if (cancelled.status !== 'cancelled') cancelRun(id); }

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 const directory = mkdtempSync(path.join(tmpdir(), 'evidencelens-test-'));
 process.env.EVIDENCELENS_DATA_DIR = directory;
+process.env.EVIDENCELENS_LIBRARY_DIR = path.join(directory, 'library');
 process.env.GEMINI_API_KEY = 'dummy-test-key-not-a-real-credential';
 const { createProject, saveSource, getRun, trace, db } = await import('../src/lib/db');
 const { ingest } = await import('../src/lib/ingestion');
@@ -93,4 +94,6 @@ test('a re-run receives prior verdicts, validates previousId references, and sto
   assert.equal(result.assessments[1].previousId, undefined);
   assert.ok(trace(second.id).some(e => e.event === 'previous_reference_dropped'));
   assert.ok(trace(second.id).some(e => e.event === 'verdict_diff'));
+  assert.ok(result.outputs?.some(f => f.endsWith('reading-brief.md')));
+  assert.ok(trace(second.id).some(e => e.event === 'library_written'));
 });
