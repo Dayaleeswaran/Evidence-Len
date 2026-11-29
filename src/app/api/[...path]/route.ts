@@ -92,7 +92,7 @@ async function handle(request: NextRequest) {
         if (searches.size >= 100) throw new Error('Discovery session limit reached. Try again after old results expire.');
         if ([...searches.values()].some(r => r.projectId === id && Date.now() - r.time < 5000)) throw new Error('Please wait a few seconds between news searches');
         const { query } = z.object({ query: z.string().trim().min(3).max(300) }).parse(await jsonBody(request));
-        const items = await searchNews(query); const searchId = randomUUID(); searches.set(searchId, { projectId: id, time: Date.now(), query, items }); return NextResponse.json({ searchId, items });
+        const items = await searchNews(query, id); const searchId = randomUUID(); searches.set(searchId, { projectId: id, time: Date.now(), query, items }); return NextResponse.json({ searchId, items });
       }
       if (resource === 'projects' && id && action === 'import') {
         assertCanAdd(id); const input = z.object({ searchId: z.string().uuid(), itemId: z.string().max(100) }).parse(await jsonBody(request));

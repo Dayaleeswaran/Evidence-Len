@@ -1,9 +1,15 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { searchNews } from '../src/lib/akta';
-const original = globalThis.fetch;
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+const directory = mkdtempSync(path.join(tmpdir(), 'evidencelens-akta-'));
+process.env.EVIDENCELENS_DATA_DIR = directory;
 process.env.AKTA_API_KEY = 'dummy-akta-key';
-after(() => { globalThis.fetch = original; });
+const { searchNews } = await import('../src/lib/akta');
+const { db, egressLedger } = await import('../src/lib/db');
+const original = globalThis.fetch;
+after(() => { globalThis.fetch = original; db().close(); rmSync(directory, { recursive: true, force: true }); });
 test('news adapter sends only the explicit query to a fixed provider and labels provider fields', async () => {
   let calls = 0;
   globalThis.fetch = async (input, init) => {
@@ -18,4 +24,14 @@ test('news adapter sends only the explicit query to a fixed provider and labels 
 test('news API authentication errors stay explicit and produce no invented results', async () => {
   globalThis.fetch = async () => new Response('', { status: 401 });
   await assert.rejects(() => searchNews('test topic'), /HTTP 401/);
+});
+test('news queries containing a canary or a configured key are blocked before any request is sent', async () => {
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; return Response.json({ data: [] }); };
+  await assert.rejects(() => searchNews('please look up AGW-CANARY-S8GN', 'proj-canary'), /egress guard.*AGW-CANARY-S8GN/);
+  await assert.rejects(() => searchNews('dummy-akta-key leak', 'proj-canary'), /configured API key/);
+  assert.equal(calls, 0);
+  const entries = egressLedger({ projectId: 'proj-canary' });
+  assert.equal(entries.length, 2);
+  assert.ok(entries.every(e => e.decision === 'blocked' && e.destination === 'akta'));
 });
