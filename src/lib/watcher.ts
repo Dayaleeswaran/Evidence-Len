@@ -143,6 +143,7 @@ export type ScanReport = { projectId: string; accepted: string[]; rejected: stri
 /** One pass over one project's inbox. Exported for tests and for the "Check now" control. */
 export function scanProject(config: WatchConfig, now = Date.now()): ScanReport {
   const report: ScanReport = { projectId: config.projectId, accepted: [], rejected: [], deferred: [], runId: null };
+  if (isPaused()) throw new Error('The agent is paused. Resume it before checking the watch folder.');
   if (!existsSync(config.folder)) return report;
   const files = readdirSync(config.folder, { withFileTypes: true })
     .filter(entry => entry.isFile() && !entry.name.startsWith('.') && !entry.name.startsWith('_') && !entry.name.endsWith('.tmp'))
@@ -209,7 +210,8 @@ export function scanProject(config: WatchConfig, now = Date.now()): ScanReport {
 }
 
 export function scanAll(): ScanReport[] {
-  if (state.scanning) return [];
+  // While paused the agent takes no actions at all: files stay untouched in the inbox until resumed.
+  if (state.scanning || isPaused()) return [];
   state.scanning = true;
   try {
     state.lastScan = new Date().toISOString();

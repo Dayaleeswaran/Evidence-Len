@@ -9,7 +9,7 @@ process.env.EVIDENCELENS_LIBRARY_DIR = path.join(directory, 'library');
 process.env.EVIDENCELENS_WATCH_DIR = path.join(directory, 'watch');
 process.env.GEMINI_API_KEY = 'dummy-test-key-not-a-real-credential';
 const { createProject, db, agentEvents, getRun, trace, workspace } = await import('../src/lib/db');
-const { configureWatch, scanProject, setPaused, waitForAgentIdle, startAutonomousRun, isPaused } = await import('../src/lib/watcher');
+const { configureWatch, scanAll, scanProject, setPaused, waitForAgentIdle, startAutonomousRun, isPaused } = await import('../src/lib/watcher');
 const originalFetch = globalThis.fetch;
 after(() => {
   globalThis.fetch = originalFetch;
@@ -132,6 +132,12 @@ test('the kill switch persists, blocks new autonomous runs, and aborts an in-fli
   assert.ok(isPaused());
   assert.equal(startAutonomousRun(project.id, { kind: 'watch-folder' }), null);
   assert.ok(agentEvents(project.id).some(e => e.event === 'run_skipped' && /kill switch/.test(JSON.stringify(e.details))));
+  // While paused, nothing is filed: the file stays in the inbox and is picked up only after resuming.
+  drop(config.folder, 'while-paused.md', 'Dropped while paused.');
+  assert.deepEqual(scanAll(), []);
+  assert.throws(() => scanProject(config), /paused/);
+  assert.ok(existsSync(path.join(config.folder, 'while-paused.md')));
+  assert.equal(workspace(project.id).sources.length, 1);
 });
 
 test('files are deferred, not ingested, while a run is active in that project', async () => {
