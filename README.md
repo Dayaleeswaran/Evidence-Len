@@ -27,9 +27,9 @@
   <a href="docs/demo-script.md">Demo walkthrough</a>
 </p>
 
-**EvidenceLens helps readers check whether supplied sources support a research claim.** Upload notes, text documents, HTML pages, reading lists, or transcripts; receive an evidence matrix, scoped assessments, and a citation-linked answer. Open a citation to inspect the stored passage and its context.
+**EvidenceLens is a research agent that watches the sources you care about and keeps your evidence brief up to date.** Drop a paper, notes, an HTML page, a reading list, or a transcript into a project's watch folder. The agent files it, re-assesses your question against every source, reports which verdicts changed and why, and updates a Markdown research library. No one needs to be at the keyboard. Every published quotation is checked against the stored source text, and every citation opens the passage in context.
 
-**Current delivery:** a working, single-user local application for the Agentware Research & Study track. Gemini powers live analysis; a labeled synthetic demo works without API keys. Optional akta.pro news discovery adds provider summaries as secondary sources. There is no hosted public demo configured.
+**Current delivery:** a working, single-user local application for the Agentware Research & Study track. Gemini powers live analysis. A background agent loop handles watched folders unattended, with a kill switch. A labeled synthetic demo works without API keys. Optional akta.pro news discovery adds provider summaries as secondary sources. There is no hosted public demo configured.
 
 ---
 
@@ -59,21 +59,36 @@ The reader still has to answer practical questions:
 
 ## How EvidenceLens solves it
 
-EvidenceLens connects the research question, the assessment, and the passage behind it in one workspace. The application handles source identity and quotation checks; Gemini extracts and compares the evidence within those boundaries.
+EvidenceLens connects the research question, the assessment, and the passage behind it in one workspace, and keeps that connection current as new material arrives. Application code handles source identity, quotation checks, limits, and every file it writes. Gemini extracts and compares the evidence within those boundaries.
 
 ```mermaid
 flowchart LR
-    A[Research question] --> B[Upload sources]
-    B --> C[Extract and compare]
+    W[New file in watch folder] --> F[Agent files the source]
+    F --> C[Extract and compare]
     C --> D[Validate source spans]
-    D --> E[Inspect and export]
+    D --> X[Diff verdicts vs last run]
+    X --> L[Update research library]
+    K[Kill switch] -. cancels .-> C
     classDef blue fill:#EFF6FF,stroke:#2563EB,color:#172554;
     classDef cyan fill:#ECFEFF,stroke:#0891B2,color:#164E63;
     classDef slate fill:#0F172A,stroke:#0F172A,color:#FFFFFF;
-    class A,B blue;
-    class C,D cyan;
-    class E slate;
+    classDef red fill:#FEF2F2,stroke:#DC2626,color:#7F1D1D;
+    class W,F blue;
+    class C,D,X cyan;
+    class L slate;
+    class K red;
 ```
+
+### One unattended run, end to end
+
+1. You copy `study-b-trial.md` into `watch/school-start-times-1a2b3c4d/`.
+2. Within seconds, the agent waits until the file stops changing, ingests it, checks size, type, duplicate and budget limits, and moves it to `processed/`.
+3. It starts a re-assessment. The model receives the previous run's verdicts so the claim keeps its identity.
+4. Application code compares the new verdicts with the last run: *"Later school start times improve academic achievement: Insufficient evidence → Mixed evidence (2 passages from new sources)"*.
+5. It writes `library/school-start-times-1a2b3c4d/briefs/<time>-<run>.md`, refreshes each source note, and appends to `reading-brief.md`'s change log.
+6. The workspace follows the new run on its own. **Kill switch** stops everything at any point.
+
+This exact sequence, including the kill switch, was recorded against live Gemini in [tests/live-evaluation/autonomy/RESULTS.md](tests/live-evaluation/autonomy/RESULTS.md).
 
 Consider a claim such as **“Later school start times improve academic achievement.”** A source reporting improved attendance does not directly establish an achievement benefit. An uncontrolled score difference does not establish causation. EvidenceLens aims to keep those distinctions visible, with passages and limitations the reader can challenge.
 
@@ -83,6 +98,11 @@ Consider a claim such as **“Later school start times improve academic achievem
 
 | Working capability | What the user gets |
 | --- | --- |
+| **Watch-folder agent** | A per-project inbox. New files are filed and re-assessed unattended, with hourly run caps and type, size and duplicate limits enforced in code. |
+| **Verdict change tracking** | Each run is compared with the last one: changed, new and dropped claims, plus how much new-source evidence each relies on. |
+| **Research library** | Markdown briefs, per-source notes, and a reading brief with a change log, written to `library/` for any editor or notes app. |
+| **Kill switch** | One button pauses all autonomous work, cancels active runs, and aborts in-flight provider requests. It persists across restarts. |
+| **Agent decision log** | A live feed and stored log of every file filed or refused (with reason), every run started or skipped, and every pause. |
 | **Persistent research projects** | A question or claim, source collection, and saved run history. |
 | **Source ingestion** | UTF-8 TXT, Markdown, uploaded HTML, and reading-list JSON with parsing status. |
 | **Evidence matrix** | Scoped claims, support labels, source quotations, and methodological limitations. |
@@ -161,6 +181,9 @@ AKTA_API_KEY=your_akta_api_key
 | `GEMINI_MODEL` | Optional override | Defaults to `gemini-3.5-flash-lite`; choose a compatible model available to your account. |
 | `AKTA_API_KEY` | For news discovery only | Use an akta.pro key with News Signals API access. A subscription alone does not confirm API entitlement. |
 | `EVIDENCELENS_DATA_DIR` | Optional | Override the default `.data` storage directory with an absolute path. |
+| `EVIDENCELENS_WATCH_DIR` / `EVIDENCELENS_LIBRARY_DIR` | Optional | Override the default `watch/` inbox root and `library/` output root. |
+| `EVIDENCELENS_AUTO_RUNS_PER_HOUR` | Optional | Cap on unattended runs per project (default 6). |
+| `EVIDENCELENS_AGENT` | Optional | Set to `off` to disable the background loop. |
 
 The default Gemini model was confirmed with live requests during development. Provider access, quotas, and pricing depend on your account. Token usage is recorded; monetary cost is not estimated. API keys belong in `.env.local`, which is excluded from Git.
 
@@ -177,6 +200,16 @@ Open **Settings & connections** to check whether keys are configured. A configur
 ### Try it without keys
 
 Click **Try a demo**. The app creates two invented source documents and prewritten demonstration assessments. Quotation validation still runs against their stored text, but **no model is called**. The interface and exports identify the synthetic mode. Live failures never silently switch to demo results.
+
+## Let the agent watch a folder
+
+1. Open a project and select **Watch a folder** in the **Autopilot** panel. The app creates `watch/<project>-<id>/` with `processed/` and `rejected/` subfolders and a `_HOW-TO-USE.txt`.
+2. Copy or save supported files into that folder, from a browser download, a synced notes folder, or a script.
+3. The agent checks the folder every few seconds. Accepted files move to `processed/`. Refused files move to `rejected/` with a `.reason.txt` (unsupported type, duplicate, over budget, or project full).
+4. Each batch of new sources starts one unattended re-assessment. Open **What changed** in the Evidence matrix tab, or read `library/<project>/reading-brief.md`.
+5. Press **Kill switch** to stop. Active runs are cancelled and nothing more is filed until you select **Resume agent**.
+
+The loop starts with the server (`npm run dev` or `npm start`); no browser tab needs to stay open. Files arriving during a run wait for the next pass, so a running analysis never has its sources changed underneath it.
 
 ## Your first research project
 
@@ -231,17 +264,19 @@ The imported content is an **akta.pro-generated summary**. The application does 
 | **Model capabilities** | No shell, arbitrary filesystem, browser, email, payment, or unrestricted HTTP tools are exposed to the research model. |
 | **Cancellation** | Stops local requests and subsequent stages. Processing already accepted by a provider may continue or incur charges. |
 | **Exports** | Configured keys are redacted, but reports and traces can contain source excerpts. Review them before sharing. |
+| **Watch folders and library** | `watch/` and `library/` are local, Git-ignored folders. The agent only reads files from its own inbox folders, and only writes inside them and inside `library/`. Every path is built from slugs and IDs, never from model output. |
 
 The app runs on loopback and uses a single local workspace. It has no public-user authentication, and its local data is not encrypted by the application. Public hosting requires additional authentication, isolation, and job-management work. Read [SAFETY.md](SAFETY.md) for the enforced boundaries and remaining risks.
 
 ## Verification and reliability
 
-**Recorded development checks:** 14 passing unit/adapter/pipeline tests, 3 passing browser tests, plus successful lint, TypeScript, and production build checks. These are local verification results, not a hosted CI badge or a guarantee of future outcomes.
+**Recorded development checks:** 27 passing unit/adapter/pipeline/agent tests, 4 passing browser tests, plus successful lint, TypeScript, and production build checks. These are local verification results, not a hosted CI badge or a guarantee of future outcomes.
 
 Live evaluation exercised the four supplied Research & Study inputs and two synthetic controls. The records include provider failures, quotation-validation failures, semantic errors, fixes, and reruns. A completed workflow is not automatically a correct assessment.
 
 | Evaluation material | What to inspect |
 | --- | --- |
+| [Autonomy evaluation](tests/live-evaluation/autonomy/RESULTS.md) | Live unattended runs, the verdict diff, kill switch mid-request, and the paused-agent check. |
 | [Build verification](docs/verification.md) | Recorded checks, environment, and practical limits. |
 | [Live evaluation](tests/live-evaluation/RESULTS.md) | Actual model-backed observations and retained failure traces. |
 | [Trap Pack results](tests/trap-pack/RESULTS.md) | Per-file research-input behavior and reruns. |
@@ -272,6 +307,8 @@ npm run evaluate:parsers -- "path/to/Agentware"
 
 If this application is already inside that folder, `npm run evaluate:parsers` uses the parent directory. The script reads only the four selected inputs. Answer files are not loaded.
 
+For the live autonomy check, start the app and run `node scripts/evaluate-autonomy.mjs`. It turns on a watch folder, drops four invented sources, presses the kill switch mid-run, and records traces under `tests/live-evaluation/autonomy/` (about 8–10 Gemini calls).
+
 For an explicit live check, `node scripts/evaluate-live.mjs clean` creates a synthetic evaluation project and calls Gemini. Other available cases are `benign`, `preprint`, `references`, `notes`, and `transcript`; the four supplied-file cases expect the input files in the parent directory. **These commands use provider quota and write evaluation artifacts.**
 
 ## Architecture
@@ -284,6 +321,8 @@ For an explicit live check, `node scripts/evaluate-live.mjs clean` creates a syn
 | Ingestion | Text parsers and Cheerio | Canonical source text, chunks, locations, and integrity notices. |
 | Analysis | Server-side Gemini adapter | Extraction, bounded repair, assessment, and synthesis. |
 | Persistence | SQLite via Node's built-in `node:sqlite` | Local project, source, run, and event storage. |
+| Agent loop | `src/instrumentation.ts`, `src/lib/watcher.ts` | Watched-folder polling, limits, kill switch, and agent event log. |
+| Comparison and library | `src/lib/diff.ts`, `src/lib/library.ts` | Deterministic verdict diff and Markdown library output. |
 | Discovery | Optional akta.pro adapter | Explicit news search and secondary-summary import. |
 
 ```text
@@ -295,6 +334,10 @@ src/lib/model.ts          Gemini integration and response handling
 src/lib/pipeline.ts       Analysis stages, persistence, and cancellation
 src/lib/db.ts             SQLite, original-file storage, and trace redaction
 src/lib/akta.ts           Optional news discovery
+src/lib/watcher.ts        Autonomous watch-folder loop, limits, kill switch
+src/lib/diff.ts           Verdict comparison between consecutive runs
+src/lib/library.ts        Markdown research library writer
+src/components/autopilot.tsx  Autopilot panel and What changed card
 tests/                    Automated checks and evaluation records
 docs/                     Architecture references, verification, and demo guide
 ```
@@ -311,6 +354,7 @@ See [AGENT.md](AGENT.md) for the model contract, execution stages, and operation
 | **The result is partial.** | Read the coverage statement and source notices. Partial input or rejected evidence is kept visible. |
 | **The claim has insufficient evidence.** | Inspect the selected passages and supply more relevant material. An unsupported claim is not automatically false. |
 | **The server restarted during analysis.** | Start a new run. Interrupted jobs are marked failed rather than appearing to continue. |
+| **Dropped files are not picked up.** | Check that **Autopilot** shows *Watching* and not *Paused*, that the file is in the project's own folder (not a subfolder), and that its name does not start with `_` or `.`. Refused files are in `rejected/` with a reason. |
 | **Port 3000 is already in use.** | Stop the existing app or run `npm run dev -- --port 3001`, then open `http://127.0.0.1:3001`. |
 | **Node prints an experimental SQLite warning.** | This can occur with Node's built-in SQLite on the verified Node 22 runtime. Use the supported Node version; no separate SQLite installation is required. |
 
@@ -320,7 +364,9 @@ For production-mode **local** execution, run `npm run build`, then `npm start`. 
 
 Extraction may miss relevant material even when all chunks are supplied. Later stages compare extracted evidence rather than independently searching the whole source set. Quotation and reference checks cannot determine whether a model's reasoning is correct. Human review remains important.
 
-Planned improvements include text-based PDF support with page citations, stronger assessment review, clearer comparisons between source reports and conclusions, and improved project management. These are future work, not shipped features. The application UI redesign will be handled separately.
+The verdict diff matches claims by a model-proposed reference (validated against the previous run) or by wording similarity. A heavily reworded claim may appear as one dropped claim and one new claim. Agent-filed sources count toward the same 10-source and 120,000-character project limits.
+
+Planned improvements include text-based PDF support with page citations, agent-initiated searches for corroborating sources, stronger assessment review, and improved project management. These are future work, not shipped features.
 
 ## License and acknowledgments
 
