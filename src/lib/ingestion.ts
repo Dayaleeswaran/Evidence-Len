@@ -93,3 +93,22 @@ export function ingest(projectId: string, name: string, bytes: Uint8Array, now =
   if (status === 'ready' && issues.some(i => ['invalid-year', 'duplicate-id', 'future-year', 'missing-title', 'missing-id', 'invalid-date', 'future-date'].includes(i.kind))) status = 'partial';
   return { id, projectId, name: name.slice(0, 200), type, hash: createHash('sha256').update(bytes).digest('hex'), text, chunks: chunkText(text, id), issues, status, createdAt: now.toISOString() };
 }
+
+/** Notice kinds whose messages quote content that was deliberately excluded from evidence. */
+const WITHHELD_FROM_MODEL = new Set(['hidden-html', 'html-attribute']);
+
+/**
+ * Integrity notices as the model may see them. Hidden elements and attributes are excluded from
+ * evidence because they are a common injection vector, so their text must not reach the model
+ * through the notice either: the model learns only that something was excluded. Users still see
+ * the full text in Source notices.
+ */
+export function noticesForModel(issues: Issue[]) {
+  return issues.map(issue => ({
+    kind: issue.kind,
+    location: issue.location,
+    message: WITHHELD_FROM_MODEL.has(issue.kind)
+      ? 'Content from a hidden element or attribute was excluded from evidence. Its text is withheld from analysis and shown only to the user.'
+      : issue.message,
+  }));
+}
