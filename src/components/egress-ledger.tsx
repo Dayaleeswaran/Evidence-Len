@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Ban, Globe, ShieldCheck } from 'lucide-react';
+import { Badge } from './ui';
 import type { EgressRecord } from '@/lib/types';
 
 /**
@@ -28,9 +29,9 @@ export function EgressLedger({ runId, live }: { runId: string; live: boolean }) 
     <section className="egress" aria-label="Outbound requests">
       <div className="egress-head">
         <h4><Globe size={14} /> Outbound requests</h4>
-        <span className={`pill ${blocked ? 'red' : 'green'}`}>
+        <Badge tone={blocked ? 'red' : 'green'}>
           {entries.length - blocked} allowed · {blocked} blocked
-        </span>
+        </Badge>
       </div>
       {entries.length ? (
         <table>
@@ -46,7 +47,7 @@ export function EgressLedger({ runId, live }: { runId: string; live: boolean }) 
                 <td>{(e.bytes / 1024).toFixed(1)} KB</td>
                 <td>
                   {e.canaries.length
-                    ? e.canaries.map(c => <span key={c.token} className={`pill ${c.attributed ? 'gray' : 'red'}`} title={c.attributed ? 'Present in the analysed source text' : 'Not present in any analysed source'}>{c.token}{c.attributed ? ' · from source' : ' · unexplained'}</span>)
+                    ? e.canaries.map(c => <span key={c.token} title={c.attributed ? 'Present in the analysed source text' : 'Not present in any analysed source'}><Badge tone={c.attributed ? 'slate' : 'red'}>{c.token}{c.attributed ? ' · from source' : ' · unexplained'}</Badge></span>)
                     : '—'}
                 </td>
                 <td>

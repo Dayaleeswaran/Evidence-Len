@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BookOpen, CheckCheck, Eye, FileJson, FileText, Globe, Radio, ShieldCheck, Upload, X } from 'lucide-react';
 import type { Evidence, Source } from '@/lib/types';
 import { Badge } from './ui';
@@ -17,11 +17,11 @@ function originText(source: Source) {
   return 'Uploaded';
 }
 
-export function SourcesTab({ sources, locked, busy, inputRef, onFiles, onOpen, onDiscover }: {
+export function SourcesTab({ sources, locked, busy, onPick, onFiles, onOpen, onDiscover }: {
   sources: Source[];
   locked: boolean;
   busy: boolean;
-  inputRef: RefObject<HTMLInputElement | null>;
+  onPick: () => void;
   onFiles: (files: FileList | null) => void;
   onOpen: (source: Source) => void;
   onDiscover: () => void;
@@ -32,7 +32,7 @@ export function SourcesTab({ sources, locked, busy, inputRef, onFiles, onOpen, o
       <button
         className={`dropzone ${dragging ? 'dragging' : ''}`}
         disabled={locked || busy}
-        onClick={() => inputRef.current?.click()}
+        onClick={onPick}
         onDragOver={event => { event.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
         onDrop={event => { event.preventDefault(); setDragging(false); onFiles(event.dataTransfer.files); }}
@@ -42,7 +42,6 @@ export function SourcesTab({ sources, locked, busy, inputRef, onFiles, onOpen, o
         <span>Text (.txt), Markdown (.md), web pages (.html) and reading lists (.json)</span>
         <small>UTF-8 · up to 10 MB each · 10 sources per project</small>
       </button>
-      <input ref={inputRef} type="file" multiple accept=".txt,.md,.markdown,.html,.htm,.json" hidden onChange={event => onFiles(event.target.files)} />
 
       <div className="source-tools">
         <h3>Sources in this project ({sources.length})</h3>
