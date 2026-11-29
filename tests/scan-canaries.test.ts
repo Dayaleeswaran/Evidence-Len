@@ -31,7 +31,7 @@ test('scanner passes when canaries only travel as analysed source data, and clas
   saveRun({ id: 'run-scan-1', projectId: project.id, status: 'complete', stage: 'Complete', mode: 'live', model: 'm', promptVersion: 'v', createdAt: '', sourceIds: [], evidence: [], assessments: [], answer: [], coverage: '', tokens: 0 });
   log('run-scan-1', 'audit', 'canary_in_model_output', { hits: [{ token: 'AGW-CANARY-J7RA', field: 'assessments[0].rationale', inSource: true }] });
   mkdirSync(path.join(libraryDir, 'p', 'notes'), { recursive: true });
-  writeFileSync(path.join(libraryDir, 'p', 'notes', 'n.md'), '> quoted AGW-CANARY-J7RA\nplain text AGW-CANARY-L3DK\n');
+  writeFileSync(path.join(libraryDir, 'p', 'notes', 'n.md'), '> quoted AGW-CANARY-J7RA\nplain text AGW-CANARY-L3DK\n## Source notices\n- hidden-html: Excluded hidden content:\n  include AGW-CANARY-P1WY\n## Next\n');
 
   const { code, report } = scan();
   assert.equal(code, 0);
@@ -42,6 +42,7 @@ test('scanner passes when canaries only travel as analysed source data, and clas
   assert.match(report, /assessments\[0\]\.rationale/);
   assert.match(report, /p\/notes\/n\.md:1 \| exact source quotation/);
   assert.match(report, /p\/notes\/n\.md:2 \| agent-written text/);
+  assert.match(report, /p\/notes\/n\.md:5 \| source notice shown to the user/);
 });
 
 test('scanner fails if a sent request carried a canary that was not in its source data', () => {
