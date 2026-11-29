@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse, after } from 'next/server';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
-import { createProject, getRun, listProjects, redact, saveSource, trace, workspace } from '@/lib/db';
+import { agentEvents, createProject, getRun, getWatch, listProjects, redact, saveSource, trace, workspace } from '@/lib/db';
+import { agentStatus, configureWatch, scanProject, setPaused } from '@/lib/watcher';
 import { ingest, MAX_TEXT } from '@/lib/ingestion';
 import { newRun, executeRun, cancelRun } from '@/lib/pipeline';
 import { createDemo } from '@/lib/demo';
@@ -42,6 +43,11 @@ async function handle(request: NextRequest) {
     const [resource, id, action] = request.nextUrl.pathname.split('/').filter(Boolean).slice(1);
     if (request.method === 'GET') {
       if (resource === 'config') return NextResponse.json({ gemini: Boolean(process.env.GEMINI_API_KEY), akta: Boolean(process.env.AKTA_API_KEY), model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite' });
+      if (resource === 'agent') {
+        const project = request.nextUrl.searchParams.get('project') || undefined;
+        return NextResponse.json({ ...agentStatus(), events: agentEvents(project, 60) });
+      }
+      if (resource === 'projects' && id && action === 'watch') { workspace(id); return NextResponse.json(getWatch(id) ?? { projectId: id, enabled: false }); }
       if (resource === 'projects') return NextResponse.json(id ? workspace(id) : listProjects());
       if (resource === 'runs' && id) {
         const run = getRun(id); const { project, sources } = workspace(run.projectId); const included = sources.filter(s => run.sourceIds.includes(s.id));
@@ -55,6 +61,16 @@ async function handle(request: NextRequest) {
     }
     if (request.method === 'POST') {
       if (resource === 'demo') return NextResponse.json(createDemo(), { status: 201 });
+      if (resource === 'agent' && (id === 'pause' || id === 'resume')) return NextResponse.json(setPaused(id === 'pause'));
+      if (resource === 'projects' && id && action === 'watch') {
+        const { enabled } = z.object({ enabled: z.boolean() }).parse(await jsonBody(request));
+        return NextResponse.json(configureWatch(id, enabled));
+      }
+      if (resource === 'projects' && id && action === 'scan') {
+        const config = getWatch(id);
+        if (!config?.enabled) throw new Error('Turn on the watch folder for this project first');
+        return NextResponse.json(scanProject(config));
+      }
       if (resource === 'projects' && !id) {
         const body = z.object({ title: z.string().trim().min(1).max(150), question: z.string().trim().min(3).max(3000) }).parse(await jsonBody(request)); return NextResponse.json(createProject(body.title, body.question), { status: 201 });
       }

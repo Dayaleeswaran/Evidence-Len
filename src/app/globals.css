@@ -21,3 +21,45 @@
 @media(max-width:1400px){.source-item strong{font-size:10px;max-width:125px}.source-item small,.source-state{font-size:9px}.tabs button{font-size:10px}.evidence-passage>div{flex-wrap:wrap}.report-footer>span{font-size:9px}}
 @media(max-width:850px){.stat>div{font-size:10px}.source-item strong{max-width:120px}.source-item small,.source-state{font-size:8px}.coverage{font-size:10px}.tabs{gap:8px}}
 @media(max-width:650px){.source-item strong{font-size:10px;max-width:125px}.source-item small,.source-state{font-size:9px}.tabs button{font-size:10px}.results-toolbar>.button{font-size:10px}.limitations,.coverage{font-size:11px}.passage-bottom{font-size:9px}.report-footer>span{font-size:9px}.demo-banner{font-size:10px}.stat>small{font-size:9px}.viewer-footer{font-size:9px}}
+
+/* Autopilot: the autonomous watch-folder agent */
+.autopilot{padding:18px 20px;margin-bottom:18px}
+.autopilot-head{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.autopilot-title{display:flex;gap:13px;align-items:flex-start;max-width:640px}
+.autopilot-title h3{display:flex;align-items:center;gap:10px;font-size:15px;margin:3px 0 5px}
+.autopilot-title p{font-size:11px;line-height:1.6}
+.autopilot-icon{height:38px;width:38px;display:grid;place-items:center;background:var(--mint);border-radius:10px;color:var(--green)}
+.autopilot-actions{display:flex;gap:8px;flex-wrap:wrap}
+.button.kill{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:6px;font-weight:600;background:#fff5f2;border-color:#e2b7aa;color:#a2442c}
+.button.kill:hover{background:#fbe6df}
+.pulse{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:currentColor;vertical-align:middle}
+.pulse.green{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.watch-path{display:flex;align-items:center;gap:8px;margin-top:14px;background:#f6f9f5;border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.watch-path code{font-size:11px;overflow-wrap:anywhere;flex:1}
+.watch-path button{color:var(--muted)}
+.autopilot-meta{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:10px;color:var(--muted)}
+.autopilot-error{margin-top:10px;color:#a2442c;font-size:11px}
+.agent-feed{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--line)}
+.agent-feed li{display:grid;grid-template-columns:78px 170px 1fr;gap:10px;padding:7px 0;border-bottom:1px solid #f0f3ef;font-size:11px;align-items:baseline}
+.agent-feed time{color:var(--muted);font-variant-numeric:tabular-nums}
+.agent-feed span{color:#5d6e67;overflow-wrap:anywhere}
+.agent-feed .feed-file_rejected strong,.agent-feed .feed-run_skipped strong,.agent-feed .feed-agent_paused strong,.agent-feed .feed-run_crashed strong{color:#a2442c}
+.agent-feed .feed-source_filed strong,.agent-feed .feed-run_started strong{color:var(--green)}
+@media (max-width:700px){.agent-feed li{grid-template-columns:1fr}}
+.changes-card{border:1px solid #dfe9d5;background:#f7fbf4;border-radius:8px;padding:14px 16px;margin:16px 16px 0}
+.changes-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:10px;letter-spacing:1.2px;font-weight:700;color:var(--green)}
+.changes-head>span:first-child{display:flex;gap:6px;align-items:center}
+.changes-head .pill{letter-spacing:0;font-weight:500}
+.changes-summary{margin-top:8px;font-size:13px;font-weight:600}
+.change-list{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
+.change{display:grid;grid-template-columns:130px 1fr auto;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:6px;padding:9px 11px;font-size:11px}
+.change small{grid-column:2/-1;color:var(--muted)}
+.change-kind{font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.6px}
+.change.changed .change-kind{color:#ae873a}.change.new .change-kind{color:var(--green)}.change.dropped .change-kind{color:#909a8e}
+.change-labels{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+@media (max-width:700px){.change{grid-template-columns:1fr}.change small{grid-column:auto}}
+.library-files{margin-top:10px;font-size:11px}
+.library-files summary{cursor:pointer;display:flex;gap:6px;align-items:center;color:var(--green)}
+.library-files ul{margin:8px 0 0;padding-left:18px;display:grid;gap:3px}
+.library-files code{overflow-wrap:anywhere}

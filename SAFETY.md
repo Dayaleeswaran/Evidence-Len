@@ -14,6 +14,10 @@
 
 ## Kill switch and recovery
 
+**Agent kill switch** (Autopilot panel, or `POST /api/agent/pause`): stores `agent_paused=true` in SQLite, so the pause survives restarts. It cancels every active run in every project, including manually started ones, which aborts in-flight provider requests. While paused, background scans do nothing, on-demand scans are refused, and new autonomous runs are refused with a logged `run_skipped`. Dropped files stay untouched in the inbox until Resume. The live check in tests/live-evaluation/autonomy/RESULTS.md shows a request aborted mid-flight (2 requests, 1 response, trace ending in `cancelled`).
+
+**Autonomy limits enforced in code:** the agent reads only from inbox folders the application created; files whose names start with `_` or `.` are ignored. It writes only inside those folders (`processed/`, `rejected/`) and the library root, using paths built from slugs and IDs. It never changes a project's sources while a run is active. Autonomous runs are capped per project per hour. It does not search, fetch URLs, send messages or delete files; refused files are moved, not deleted.
+
 Stop run aborts the active request signal, prevents subsequent model calls and completed-report publication, and persists cancelled status. Requests already accepted by the provider may continue or incur charges on its side. The app cannot guarantee provider-side cancellation. Stale jobs become visibly failed after a server restart. Every retry/rerun should retain its own run ID.
 
 ## Useful failure behavior

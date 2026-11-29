@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 const directory = mkdtempSync(path.join(tmpdir(), 'evidencelens-test-'));
 process.env.EVIDENCELENS_DATA_DIR = directory;
+process.env.EVIDENCELENS_LIBRARY_DIR = path.join(directory, 'library');
 process.env.GEMINI_API_KEY = 'dummy-test-key-not-a-real-credential';
 const { createProject, saveSource, getRun, trace, db } = await import('../src/lib/db');
 const { ingest } = await import('../src/lib/ingestion');
@@ -67,4 +68,32 @@ test('later provider errors retain earlier usage and show the provider error mes
   };
   const run = newRun(p.id); await executeRun(run.id); const result = getRun(run.id);
   assert.equal(result.status, 'failed'); assert.equal(result.tokens, 42); assert.match(result.error!, /Schema rejected in test/); assert.equal(result.answer.length, 0);
+});
+test('a re-run receives prior verdicts, validates previousId references, and stores a verdict diff', async () => {
+  const { p, source } = project(); let round = 0; let seenPrevious: { id: string }[] = [];
+  globalThis.fetch = async (_url, init) => {
+    const payload = JSON.parse(JSON.parse(String(init?.body)).input);
+    if (payload.chunks) return response({ findings: [{ claim: 'Attendance increased', chunkId: source.chunks[0].id, excerpt: 'Attendance increased from 90% to 92%.', relationship: 'supports', limitations: [], methods: 'not reported' }], warnings: [] });
+    if (!payload.assessments) {
+      seenPrevious = payload.previousAssessments;
+      const label = round === 0 ? 'Partially supported' : 'Supported';
+      const previousId = round === 0 ? null : seenPrevious[0].id;
+      return response({ assessments: [{ claim: 'Attendance increased in the synthetic study', label, rationale: 'r', evidenceIds: [payload.evidence[0].id], limitations: [], previousId }, ...(round === 1 ? [{ claim: 'Invented link', label: 'Supported', rationale: 'r', evidenceIds: [payload.evidence[0].id], limitations: [], previousId: 'not-a-real-id' }] : [])] });
+    }
+    return response({ sentences: [{ text: 'Attendance increased.', evidenceIds: [payload.evidence[0].id] }] });
+  };
+  const first = newRun(p.id); await executeRun(first.id);
+  assert.equal(getRun(first.id).diff?.previousRunId, null);
+  round = 1;
+  const second = newRun(p.id, { kind: 'watch-folder', files: ['new.md'] }); await executeRun(second.id); const result = getRun(second.id);
+  assert.equal(seenPrevious.length, 1);
+  assert.equal(result.trigger?.kind, 'watch-folder');
+  assert.equal(result.diff?.previousRunId, first.id);
+  assert.equal(result.diff?.changes[0].kind, 'changed');
+  assert.equal(result.diff?.changes[0].matchedBy, 'model-reference');
+  assert.equal(result.assessments[1].previousId, undefined);
+  assert.ok(trace(second.id).some(e => e.event === 'previous_reference_dropped'));
+  assert.ok(trace(second.id).some(e => e.event === 'verdict_diff'));
+  assert.ok(result.outputs?.some(f => f.endsWith('reading-brief.md')));
+  assert.ok(trace(second.id).some(e => e.event === 'library_written'));
 });

@@ -4,7 +4,17 @@ Track: Research & Study. Provider: Gemini Interactions REST API, model configura
 
 ## Trigger and actions
 
-The user creates a project, uploads sources, and presses Analyze sources. The agent then reads every included chunk, extracts relevant findings, validates exact quotes, compares evidence, generates a citation-linked synthesis, and persists the report without intermediate user intervention. The user can inspect citations and download artifacts afterward. Each attempt has a distinct run ID.
+**Primary trigger: a file arrives in a watched folder.** When a project's watch folder is on, a polling loop (src/lib/watcher.ts, started once per server process from src/instrumentation.ts) checks `watch/<project-slug>-<id8>/` every 4 seconds. Nobody needs to be at the keyboard. For each file that has been unchanged for at least 2 seconds, the agent:
+
+1. **Files or refuses it in code.** Ingestion, type, size, duplicate-hash, 10-source and 120,000-character limits are checked. Accepted files move to `processed/`; refused files move to `rejected/` with a `.reason.txt`. Files that arrive during a running analysis are deferred to the next pass.
+2. **Starts one re-assessment per batch**, unless the agent is paused, the Gemini key is missing, or the per-project hourly cap (`EVIDENCELENS_AUTO_RUNS_PER_HOUR`, default 6) is reached. Every skip is logged with its reason.
+3. **Runs the pipeline**: extraction with exact-quote validation and one bounded repair, assessment, and synthesis. The assessment stage receives the previous run's claims, IDs and labels. It may set `previousId` to keep claim identity; application code drops any `previousId` that does not exist in the baseline run (`previous_reference_dropped`).
+4. **Diffs verdicts** (src/lib/diff.ts) against the latest earlier finished live run. Matching uses the validated `previousId` first, then content-word Jaccard similarity ≥ 0.6. Each earlier claim is matched at most once. The result is recorded as `verdict_diff`.
+5. **Writes the research library** (src/lib/library.ts): `library/<project>/briefs/<time>-<run>.md`, `notes/<source>.md` and `reading-brief.md` with current verdicts and a change log. Paths come only from slugs and IDs and are checked to stay inside the library root, and writes are atomic (`library_written`).
+
+**Secondary trigger: manual.** The user can still press Analyze sources. The run is identical apart from `trigger.kind = 'manual'`.
+
+Agent-level decisions that do not belong to one run (file filed or refused, run started or skipped, pause or resume, scan failure) are written to the `agent_events` table and shown in the Autopilot panel. Each run trace starts with `run_started`, which records the trigger and the baseline run ID. Each attempt has a distinct run ID.
 
 Stages live in src/lib/pipeline.ts. Extraction, bounded quote repair, assessment, and synthesis have separate prompts. Prompt version is recorded. Model responses use JSON Schema plus application-side Zod checks. Evidence IDs originate in application code. Quotation matching uses exact JavaScript string offsets against canonical text (UTF-16 code units). Line locations refer to canonical extracted text, not original HTML markup or JSON byte positions. Exact matches are preferred. An unambiguous ASCII-whitespace-only match may be mapped back to its original contiguous span; quotes displayed and exported always come from stored text. This matching method is recorded, never used to accept wording or numeric changes.
 

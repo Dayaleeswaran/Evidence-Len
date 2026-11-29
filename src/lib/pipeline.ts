@@ -3,16 +3,18 @@ import { getRun, log, saveRun, trace, workspace } from './db';
 import { extractionSchema, assessmentSchema, synthesisSchema, validateFinding } from './validation';
 import { modelCall, MODEL, PROMPT_VERSION } from './model';
 import { PARSER_VERSION } from './ingestion';
-import type { Run, Source } from './types';
+import { diffRuns, previousRun } from './diff';
+import { writeLibrary } from './library';
+import type { Run, RunTrigger, Source } from './types';
 
 const globals = globalThis as unknown as { researchControllers?: Map<string, AbortController> };
 const controllers: Map<string, AbortController> = globals.researchControllers ??= new Map();
-export function newRun(projectId: string): Run {
+export function newRun(projectId: string, trigger: RunTrigger = { kind: 'manual' }): Run {
   const { sources, runs } = workspace(projectId);
   if (runs.some(r => r.status === 'running')) throw new Error('An analysis is already running in this project');
   if (!process.env.GEMINI_API_KEY) throw new Error('GEMINI_API_KEY is missing. Add it to .env.local and restart, or open the labeled demo.');
   if (!sources.some(s => s.status !== 'error' && s.text.trim())) throw new Error('Upload at least one usable source');
-  const run: Run = { id: randomUUID(), projectId, status: 'running', stage: 'Preparing sources', mode: 'live', model: MODEL, promptVersion: PROMPT_VERSION, createdAt: new Date().toISOString(), sourceIds: sources.filter(s => s.status !== 'error').map(s => s.id), evidence: [], assessments: [], answer: [], coverage: '', tokens: 0 };
+  const run: Run = { id: randomUUID(), projectId, status: 'running', stage: 'Preparing sources', mode: 'live', model: MODEL, promptVersion: PROMPT_VERSION, createdAt: new Date().toISOString(), sourceIds: sources.filter(s => s.status !== 'error').map(s => s.id), evidence: [], assessments: [], answer: [], coverage: '', tokens: 0, trigger };
   controllers.set(run.id, new AbortController()); saveRun(run); return run;
 }
 export function cancelRun(id: string) {
@@ -26,9 +28,10 @@ export async function executeRun(id: string) {
   const update = (stage: string) => { signal.throwIfAborted(); run.stage = stage; saveRun(run); log(id, stage, 'stage_started'); };
   const { project, sources: allSources } = workspace(run.projectId);
   const sources = allSources.filter(s => run.sourceIds.includes(s.id));
+  const baseline = previousRun(workspace(run.projectId).runs, run);
   let rejected = 0; let failedSources = 0; const sourceErrors: string[] = [];
   try {
-    log(id, 'start', 'run_started', { question: project.question, model: MODEL, promptVersion: PROMPT_VERSION, parserVersion: PARSER_VERSION, sources: sources.map(s => ({ id: s.id, hash: s.hash, status: s.status, chunks: s.chunks.map(c => c.id) })) });
+    log(id, 'start', 'run_started', { trigger: run.trigger, baselineRunId: baseline?.id ?? null, question: project.question, model: MODEL, promptVersion: PROMPT_VERSION, parserVersion: PARSER_VERSION, sources: sources.map(s => ({ id: s.id, hash: s.hash, status: s.status, chunks: s.chunks.map(c => c.id) })) });
     for (let i = 0; i < sources.length; i++) {
       const source = sources[i]; update(`Reading source ${i + 1} of ${sources.length}`);
       try {
@@ -52,11 +55,13 @@ export async function executeRun(id: string) {
     if (failedSources === sources.length) throw new Error(`All source extraction calls failed. ${sourceErrors[0] || 'Inspect Run activity for provider errors.'} No answer was generated.`);
     update('Comparing evidence');
     if (run.evidence.length) {
-      const result = await modelCall(id, 'assessment', `Group the validated passages into at most 12 bounded claims answering the question. For a specific claim, assess that claim rather than replacing it with an easier one. Assign an aggregate label and cite allowed evidence IDs. Mixed evidence requires materially conflicting findings; lack of support alone is not contradiction. Distinguish 'speaker A said X' (a supported report of speech) from 'X is the actual deadline/fact' (which may remain mixed or insufficient). When speakers disagree, group the actual disputed issue and preserve every conflicting passage rather than assigning mixed labels to faithful quotations. Educational notes support descriptions of what the notes state, not independent empirical confirmation. Include limitations, indirectness, incomparable populations, missing methods, and possible duplicate datasets. Do not count metadata or provider summaries as primary research. You may use Insufficient evidence with no evidence IDs when appropriate.`, { question: project.question, evidence: run.evidence }, assessmentSchema, signal);
+      const result = await modelCall(id, 'assessment', `Group the validated passages into at most 12 bounded claims answering the question. For a specific claim, assess that claim rather than replacing it with an easier one. Assign an aggregate label and cite allowed evidence IDs. Mixed evidence requires materially conflicting findings; lack of support alone is not contradiction. Distinguish 'speaker A said X' (a supported report of speech) from 'X is the actual deadline/fact' (which may remain mixed or insufficient). When speakers disagree, group the actual disputed issue and preserve every conflicting passage rather than assigning mixed labels to faithful quotations. Educational notes support descriptions of what the notes state, not independent empirical confirmation. Include limitations, indirectness, incomparable populations, missing methods, and possible duplicate datasets. Do not count metadata or provider summaries as primary research. You may use Insufficient evidence with no evidence IDs when appropriate. previousAssessments lists verdicts from the last run of this project: when an assessment addresses the same claim, set previousId to that entry's id and keep its wording unless the new evidence requires narrowing it; otherwise set previousId to null. Re-assess every claim from the current evidence; never copy an earlier label without support.`, { question: project.question, evidence: run.evidence, previousAssessments: (baseline?.assessments ?? []).map(a => ({ id: a.id, claim: a.claim, label: a.label })) }, assessmentSchema, signal);
       const allowed = new Set(run.evidence.map(e => e.id));
       run.assessments = result.assessments.flatMap(a => {
         if (a.evidenceIds.some(e => !allowed.has(e)) || (a.label !== 'Insufficient evidence' && !a.evidenceIds.length)) { rejected++; log(id, 'validation', 'assessment_rejected', a); return []; }
-        return [{ ...a, id: randomUUID() }];
+        const previousId = a.previousId && baseline?.assessments.some(p => p.id === a.previousId) ? a.previousId : undefined;
+        if (a.previousId && !previousId) log(id, 'validation', 'previous_reference_dropped', { claim: a.claim, previousId: a.previousId });
+        return [{ ...a, previousId, id: randomUUID() }];
       });
       update('Writing grounded synthesis');
       const synthesis = await modelCall(id, 'synthesis', 'Write up to 6 concise sentences answering the question from validated evidence and assessments only. EVERY sentence must cite one or more allowed evidence IDs. Preserve scope, disagreement, and uncertainty. Do not introduce new research facts. These are preliminary assessments of supplied sources only.', { question: project.question, assessments: run.assessments, evidence: run.evidence }, synthesisSchema, signal);
@@ -68,6 +73,15 @@ export async function executeRun(id: string) {
     run.status = failedSources || rejected || allSources.some(s => s.status !== 'ready') || !run.answer.length ? 'partial' : 'complete';
     run.stage = run.status === 'complete' ? 'Complete' : 'Completed with limitations'; run.finishedAt = new Date().toISOString();
     run.tokens = trace(id).reduce((total, event) => { const details = event.details as { usage?: { totalTokenCount?: number } }; return total + (details?.usage?.totalTokenCount || 0); }, 0);
+    run.diff = diffRuns(baseline, run);
+    log(id, 'compare', 'verdict_diff', run.diff);
+    try {
+      run.outputs = writeLibrary(project, run, workspace(run.projectId).runs, allSources);
+      log(id, 'library', 'library_written', { files: run.outputs });
+    } catch (error) {
+      // A library write failure must not hide a finished, validated analysis.
+      log(id, 'library', 'library_failed', { error: String(error) });
+    }
     saveRun(run); log(id, 'finish', 'run_finished', { status: run.status, coverage: run.coverage, tokens: run.tokens });
   } catch (error) {
     if (signal.aborted) { const cancelled = getRun(id); if (cancelled.status !== 'cancelled') cancelRun(id); }
