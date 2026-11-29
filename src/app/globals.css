@@ -77,4 +77,7 @@
 .egress .guard.ok{color:var(--green)}
 .egress .guard.no{color:#a2442c}
 .egress-reasons{margin:8px 0 0;padding-left:16px;font-size:10.5px;color:#a2442c}
-@media (max-width:700px){.egress table{display:block;overflow-x:auto}}
+.egress table{display:block;overflow-x:auto;max-width:100%}
+.egress td code{word-break:break-all}
+.egress td .pill{white-space:normal;word-break:break-all}
+.egress td:first-child{white-space:nowrap}
