@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { labels, type Evidence, type Source } from './types';
 export const findingSchema = z.object({ claim: z.string().min(1).max(1200), chunkId: z.string(), excerpt: z.string().min(1).max(2500), relationship: z.enum(['supports', 'opposes', 'contextual']), limitations: z.array(z.string().max(1000)).max(10), methods: z.string().max(2500) });
 export const extractionSchema = z.object({ findings: z.array(findingSchema).max(16), warnings: z.array(z.string().max(1000)).max(20) });
-export const assessmentSchema = z.object({ assessments: z.array(z.object({ claim: z.string().min(1).max(1200), label: z.enum(labels), rationale: z.string().max(2000), evidenceIds: z.array(z.string()).max(40), limitations: z.array(z.string().max(1000)).max(15) })).max(12) });
+export const assessmentSchema = z.object({ assessments: z.array(z.object({ claim: z.string().min(1).max(1200), label: z.enum(labels), rationale: z.string().max(2000), evidenceIds: z.array(z.string()).max(40), limitations: z.array(z.string().max(1000)).max(15), previousId: z.string().max(100).nullish() })).max(12) });
 export const synthesisSchema = z.object({ sentences: z.array(z.object({ text: z.string().min(1).max(1600), evidenceIds: z.array(z.string()).min(1).max(15) })).max(8) });
 function whitespaceMap(text: string) {
   let normalized = ''; const starts: number[] = []; const ends: number[] = [];
