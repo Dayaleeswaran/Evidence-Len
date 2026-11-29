@@ -89,12 +89,15 @@ export function SourcesTab({ sources, locked, busy, onPick, onFiles, onOpen, onD
 export function SourceViewer({ source, evidence, onClose }: { source: Source; evidence?: Evidence; onClose: () => void }) {
   const mark = useRef<HTMLElement>(null);
   const highlight = evidence?.sourceId === source.id ? evidence : undefined;
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; }, [onClose]);
+  // Scroll only when a different passage is opened, never on the workspace's background refreshes.
+  useEffect(() => { mark.current?.scrollIntoView({ block: 'center' }); }, [highlight?.id]);
   useEffect(() => {
-    mark.current?.scrollIntoView({ block: 'center' });
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') close.current(); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [highlight?.id, onClose]);
+  }, []);
 
   return (
     <div className="drawer-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>

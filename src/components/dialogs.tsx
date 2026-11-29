@@ -26,13 +26,15 @@ export function NewProjectDialog({ onClose, onCreate }: { onClose: () => void; o
         onCreate(title.trim(), question.trim()).catch(e => { setError(errorMessage(e)); setBusy(false); });
       }}>
         <p>A specific question gives sharper verdicts. You will add sources on the next screen.</p>
-        <label className="field">Project title
-          <input autoFocus required maxLength={150} placeholder="e.g. School start times" value={title} onChange={e => setTitle(e.target.value)} />
-        </label>
-        <label className="field">Research question or claim
-          <textarea required minLength={3} maxLength={3000} rows={3} placeholder="What do you want to check against your sources?" value={question} onChange={e => setQuestion(e.target.value)} />
-          <small>Tip: name the outcome and the group, e.g. &ldquo;Do later start times improve exam scores for secondary students?&rdquo;</small>
-        </label>
+        <div className="field">
+          <label htmlFor="project-title">Project title</label>
+          <input id="project-title" autoFocus required maxLength={150} placeholder="e.g. School start times" value={title} onChange={e => setTitle(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="project-question">Research question or claim</label>
+          <textarea id="project-question" aria-describedby="project-question-tip" required minLength={3} maxLength={3000} rows={3} placeholder="What do you want to check against your sources?" value={question} onChange={e => setQuestion(e.target.value)} />
+          <small id="project-question-tip">Tip: name the outcome and the group, e.g. &ldquo;Do later start times improve exam scores for secondary students?&rdquo;</small>
+        </div>
         <div style={{ marginTop: 14 }}>
           <span className="muted" style={{ fontSize: 13 }}>Or start from an example:</span>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>

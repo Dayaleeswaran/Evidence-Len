@@ -26,16 +26,19 @@ export function EmptyState({ icon, title, children, actions }: { icon: ReactNode
 
 /** Accessible dialog: closes on Escape or backdrop click, and returns focus to whatever opened it. */
 export function Modal({ title, icon, onClose, wide, children }: { title: string; icon?: ReactNode; onClose: () => void; wide?: boolean; children: ReactNode }) {
-  const opener = useRef<Element | null>(null);
+  // Keep the latest onClose in a ref so the effect below runs once per opening. If it re-ran on every
+  // parent render (the workspace re-renders on each status poll), focus would jump out of the form.
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; }, [onClose]);
   useEffect(() => {
-    opener.current = document.activeElement;
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+    const opener = document.activeElement as HTMLElement | null;
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') close.current(); };
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
-      (opener.current as HTMLElement | null)?.focus?.();
+      opener?.focus?.();
     };
-  }, [onClose]);
+  }, []);
   return (
     <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
       <section className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby="modal-title">
