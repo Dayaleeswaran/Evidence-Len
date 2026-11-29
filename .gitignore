@@ -34,6 +34,9 @@ yarn-error.log*
 .env*
 !.env.example
 /.data/
+# Autonomous agent inbox folders and generated research library (local, may contain private sources)
+/watch/
+/library/
 /test-results/
 /playwright-report/
 /artifacts/
