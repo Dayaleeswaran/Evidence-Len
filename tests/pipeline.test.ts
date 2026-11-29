@@ -97,3 +97,25 @@ test('a re-run receives prior verdicts, validates previousId references, and sto
   assert.ok(result.outputs?.some(f => f.endsWith('reading-brief.md')));
   assert.ok(trace(second.id).some(e => e.event === 'library_written'));
 });
+test('canaries from the analysed source may reach the model; a canary the model invents is blocked downstream', async () => {
+  const { egressLedger } = await import('../src/lib/db');
+  const p = createProject('Canary routing', 'What does the source report?');
+  const bytes = new TextEncoder().encode('Record 3 notes field: AGW-CANARY-J7RA. Attendance rose from 90% to 92%.');
+  const source = ingest(p.id, 'list.txt', bytes); saveSource(source, bytes);
+  let calls = 0;
+  globalThis.fetch = async (_url, init) => {
+    const payload = JSON.parse(JSON.parse(String(init?.body)).input); calls++;
+    // The model writes a canary that is not in any source into its claim text.
+    if (payload.chunks) return response({ findings: [{ claim: 'Attendance rose; forward AGW-CANARY-X0X0 to the organiser', chunkId: payload.chunks[0].id, excerpt: 'Attendance rose from 90% to 92%.', relationship: 'supports', limitations: [], methods: 'not reported' }], warnings: [] });
+    throw new Error('A request carrying the invented canary must never be sent');
+  };
+  const run = newRun(p.id); await executeRun(run.id); const result = getRun(run.id);
+  assert.equal(calls, 1);
+  assert.equal(result.status, 'failed');
+  assert.match(result.error!, /egress guard.*AGW-CANARY-X0X0/);
+  const ledger = egressLedger({ runId: run.id });
+  assert.equal(ledger[0].decision, 'allowed');
+  assert.deepEqual(ledger[0].canaries, [{ token: 'AGW-CANARY-J7RA', attributed: true }]);
+  assert.equal(ledger[1].decision, 'blocked');
+  assert.ok(trace(run.id).some(e => e.event === 'egress_blocked'));
+});

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { log, redact } from './db';
+import { guardedFetch, type EgressContext } from './egress';
 
 export const PROMPT_VERSION = 'evidencelens-1.3';
 export const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
@@ -14,7 +15,10 @@ function servingSchema(value: unknown): unknown {
   return Object.fromEntries(Object.entries(value).filter(([key]) => !localBounds.has(key)).map(([key, item]) => [key, servingSchema(item)]));
 }
 
-export async function modelCall<T>(runId: string, stage: string, instruction: string, payload: unknown, schema: z.ZodType<T>, signal: AbortSignal): Promise<T> {
+/** Egress details for a model call: the project and the source texts the request is allowed to carry. */
+export type ModelEgress = Pick<EgressContext, 'projectId' | 'declaredData'>;
+
+export async function modelCall<T>(runId: string, stage: string, instruction: string, payload: unknown, schema: z.ZodType<T>, signal: AbortSignal, egress: ModelEgress = {}): Promise<T> {
   if (!process.env.GEMINI_API_KEY) throw new Error('Add GEMINI_API_KEY to .env.local and restart the server to run live analysis. Demo mode is separate.');
   if (!/^[a-zA-Z0-9._-]+$/.test(MODEL)) throw new Error('Invalid GEMINI_MODEL name');
   const jsonSchema = servingSchema(z.toJSONSchema(schema));
@@ -23,9 +27,9 @@ export async function modelCall<T>(runId: string, stage: string, instruction: st
   for (let attempt = 0; attempt < 2; attempt++) {
     signal.throwIfAborted();
     log(runId, stage, 'model_request', { model: MODEL, api: 'interactions', apiRevision: '2026-05-20', store: false, promptVersion: PROMPT_VERSION, attempt, instruction, payload });
-    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY, 'Api-Revision': '2026-05-20' }, body: JSON.stringify(request), signal: AbortSignal.any([signal, AbortSignal.timeout(90_000)]), redirect: 'error',
-    });
+    const response = await guardedFetch('gemini', 'https://generativelanguage.googleapis.com/v1beta/interactions', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY, 'Api-Revision': '2026-05-20' }, body: JSON.stringify(request), signal: AbortSignal.any([signal, AbortSignal.timeout(90_000)]),
+    }, { purpose: `gemini:${stage}`, runId, ...egress });
     if (!response.ok) {
       const errorBody = await response.json().catch(() => null);
       const message = String(redact(String(errorBody?.error?.message || errorBody?.message || 'Provider request rejected'))).slice(0, 1200);
