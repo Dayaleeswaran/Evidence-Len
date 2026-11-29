@@ -50,3 +50,21 @@ export type WatchConfig = {
 
 /** Agent-level events that are not tied to a single run (scans, rejections, pauses). */
 export type AgentEvent = { id: number; time: string; projectId: string | null; event: string; details: unknown };
+
+/** One outbound HTTP request the application attempted, allowed or blocked by the egress guard. */
+export type EgressRecord = {
+  id: number;
+  time: string;
+  runId: string | null;
+  projectId: string | null;
+  destination: string;
+  purpose: string;
+  host: string;
+  path: string;
+  bytes: number;
+  sha256: string;
+  canaries: { token: string; attributed: boolean }[];
+  decision: 'allowed' | 'blocked';
+  reason: string | null;
+  status: number | null;
+};

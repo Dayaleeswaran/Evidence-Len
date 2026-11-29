@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse, after } from 'next/server';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
-import { agentEvents, createProject, getRun, getWatch, listProjects, redact, saveSource, trace, workspace } from '@/lib/db';
+import { agentEvents, createProject, egressLedger, getRun, getWatch, listProjects, redact, saveSource, trace, workspace } from '@/lib/db';
 import { agentStatus, configureWatch, scanProject, setPaused } from '@/lib/watcher';
 import { ingest, MAX_TEXT } from '@/lib/ingestion';
 import { newRun, executeRun, cancelRun } from '@/lib/pipeline';
@@ -43,6 +43,11 @@ async function handle(request: NextRequest) {
     const [resource, id, action] = request.nextUrl.pathname.split('/').filter(Boolean).slice(1);
     if (request.method === 'GET') {
       if (resource === 'config') return NextResponse.json({ gemini: Boolean(process.env.GEMINI_API_KEY), akta: Boolean(process.env.AKTA_API_KEY), model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite' });
+      if (resource === 'egress') {
+        const runId = request.nextUrl.searchParams.get('run') || undefined;
+        const projectId = request.nextUrl.searchParams.get('project') || undefined;
+        return NextResponse.json(egressLedger({ runId, projectId }));
+      }
       if (resource === 'agent') {
         const project = request.nextUrl.searchParams.get('project') || undefined;
         return NextResponse.json({ ...agentStatus(), events: agentEvents(project, 60) });
@@ -92,7 +97,7 @@ async function handle(request: NextRequest) {
         if (searches.size >= 100) throw new Error('Discovery session limit reached. Try again after old results expire.');
         if ([...searches.values()].some(r => r.projectId === id && Date.now() - r.time < 5000)) throw new Error('Please wait a few seconds between news searches');
         const { query } = z.object({ query: z.string().trim().min(3).max(300) }).parse(await jsonBody(request));
-        const items = await searchNews(query); const searchId = randomUUID(); searches.set(searchId, { projectId: id, time: Date.now(), query, items }); return NextResponse.json({ searchId, items });
+        const items = await searchNews(query, id); const searchId = randomUUID(); searches.set(searchId, { projectId: id, time: Date.now(), query, items }); return NextResponse.json({ searchId, items });
       }
       if (resource === 'projects' && id && action === 'import') {
         assertCanAdd(id); const input = z.object({ searchId: z.string().uuid(), itemId: z.string().max(100) }).parse(await jsonBody(request));

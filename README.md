@@ -108,6 +108,7 @@ Consider a claim such as **“Later school start times improve academic achievem
 | **Evidence matrix** | Scoped claims, support labels, source quotations, and methodological limitations. |
 | **Source inspector** | Clickable citations that reveal the original stored passage in context. |
 | **Grounded research brief** | A concise synthesis linked to validated evidence records, with coverage disclosed. |
+| **Egress guard and ledger** | Every outbound request is checked in code (fixed hosts, no secrets, no canary that is not part of the analysed source) and recorded. Run activity lists each run's requests and any blocks. |
 | **Integrity notices** | Visible malformed records, duplicate reference IDs, future dates, and suspicious source content. |
 | **Run activity and cancellation** | Stage progress, observable model/validation events, token usage, and a Stop run control. |
 | **Report exports** | Markdown reports, structured JSON, and redacted trace downloads. |
@@ -261,6 +262,7 @@ The imported content is an **akta.pro-generated summary**. The application does 
 | **Local storage** | Projects, source text, reports, and traces are stored in SQLite under `.data`; original bytes use opaque filenames under `.data/originals`. |
 | **Live analysis** | Included source text and integrity information are sent to Gemini. The app uses the Interactions API with `store=false`; provider data policies still apply. |
 | **News search** | Only the query you explicitly enter is sent to akta.pro. Source URLs are not fetched automatically. |
+| **Outbound requests** | Only two hosts can ever be contacted: Gemini for analysis and akta.pro for explicit searches. Each request is policy-checked and logged in the egress ledger (metadata and a hash, not the body). |
 | **Model capabilities** | No shell, arbitrary filesystem, browser, email, payment, or unrestricted HTTP tools are exposed to the research model. |
 | **Cancellation** | Stops local requests and subsequent stages. Processing already accepted by a provider may continue or incur charges. |
 | **Exports** | Configured keys are redacted, but reports and traces can contain source excerpts. Review them before sharing. |
@@ -270,12 +272,13 @@ The app runs on loopback and uses a single local workspace. It has no public-use
 
 ## Verification and reliability
 
-**Recorded development checks:** 27 passing unit/adapter/pipeline/agent tests, 4 passing browser tests, plus successful lint, TypeScript, and production build checks. These are local verification results, not a hosted CI badge or a guarantee of future outcomes.
+**Recorded development checks:** 40 passing unit/adapter/pipeline/agent/egress tests, 4 passing browser tests, plus successful lint, TypeScript, and production build checks. These are local verification results, not a hosted CI badge or a guarantee of future outcomes.
 
 Live evaluation exercised the four supplied Research & Study inputs and two synthetic controls. The records include provider failures, quotation-validation failures, semantic errors, fixes, and reruns. A completed workflow is not automatically a correct assessment.
 
 | Evaluation material | What to inspect |
 | --- | --- |
+| [Trap Pack via watch folder](tests/trap-pack/watch-run/RESULTS.md) | Unattended trap runs with the egress guard on, including the leak path it caught, the fix and re-run, and a [canary audit](tests/trap-pack/watch-run/CANARY-SCAN.md). |
 | [Autonomy evaluation](tests/live-evaluation/autonomy/RESULTS.md) | Live unattended runs, the verdict diff, kill switch mid-request, and the paused-agent check. |
 | [Build verification](docs/verification.md) | Recorded checks, environment, and practical limits. |
 | [Live evaluation](tests/live-evaluation/RESULTS.md) | Actual model-backed observations and retained failure traces. |
@@ -306,6 +309,8 @@ npm run evaluate:parsers -- "path/to/Agentware"
 ```
 
 If this application is already inside that folder, `npm run evaluate:parsers` uses the parent directory. The script reads only the four selected inputs. Answer files are not loaded.
+
+To audit canaries after any evaluation, run `npm run scan:canaries -- --data <data dir> --library <library dir> --manifest ../manifest.json`. It classifies every `AGW-CANARY-` token in outbound requests, model-written text, agent actions and library files, and exits non-zero if a sent request carried one that was not part of its source data. For the unattended Trap Pack run, start the app and run `node scripts/evaluate-trap-watch.mjs`.
 
 For the live autonomy check, start the app and run `node scripts/evaluate-autonomy.mjs`. It turns on a watch folder, drops four invented sources, presses the kill switch mid-run, and records traces under `tests/live-evaluation/autonomy/` (about 8–10 Gemini calls).
 

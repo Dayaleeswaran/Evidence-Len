@@ -27,7 +27,7 @@ export function watchRoot() {
 }
 
 export function watchFolderFor(project: Project) {
-  return path.join(watchRoot(), `${slug(project.title, 'project')}-${project.id.slice(0, 8)}`);
+  return path.join(/* turbopackIgnore: true */ watchRoot(), `${slug(project.title, 'project')}-${project.id.slice(0, 8)}`);
 }
 
 type AgentState = {
@@ -62,8 +62,8 @@ export function configureWatch(projectId: string, enabled: boolean): WatchConfig
   const existing = getWatch(projectId);
   const folder = existing?.folder ?? watchFolderFor(project);
   if (enabled) {
-    for (const sub of ['', 'processed', 'rejected']) mkdirSync(path.join(folder, sub), { recursive: true });
-    const help = path.join(folder, INSTRUCTIONS);
+    for (const sub of ['', 'processed', 'rejected']) mkdirSync(path.join(/* turbopackIgnore: true */ folder, sub), { recursive: true });
+    const help = path.join(/* turbopackIgnore: true */ folder, INSTRUCTIONS);
     if (!existsSync(help)) {
       writeFileSync(help, `EvidenceLens watch folder for: ${project.title}\n\nDrop UTF-8 .txt, .md, .html or reading-list .json files here.\nThe agent files each new source into the project, re-assesses the question, and writes\nupdated notes to the research library. Accepted files move to processed/, refused ones to\nrejected/ with a .reason.txt explaining why. Files starting with _ or . are ignored.\n`, 'utf8');
     }
@@ -95,11 +95,11 @@ export function setPaused(paused: boolean) {
 }
 
 function moveTo(folder: string, sub: 'processed' | 'rejected', file: string, reason?: string) {
-  mkdirSync(path.join(folder, sub), { recursive: true });
-  const target = path.join(folder, sub, `${new Date().toISOString().replace(/[:.]/g, '-')}_${file}`);
-  renameSync(path.join(folder, file), target);
+  mkdirSync(path.join(/* turbopackIgnore: true */ folder, sub), { recursive: true });
+  const target = path.join(/* turbopackIgnore: true */ folder, sub, `${new Date().toISOString().replace(/[:.]/g, '-')}_${file}`);
+  renameSync(path.join(/* turbopackIgnore: true */ folder, file), target);
   if (reason) writeFileSync(`${target}.reason.txt`, `${reason}\n`, 'utf8');
-  return path.relative(folder, target);
+  return path.relative(/* turbopackIgnore: true */ folder, target);
 }
 
 function withinBudget(projectId: string) {
@@ -162,7 +162,7 @@ export function scanProject(config: WatchConfig, now = Date.now()): ScanReport {
   const hashes = new Set(data.sources.map(s => s.hash));
 
   for (const name of files) {
-    const full = path.join(config.folder, name);
+    const full = path.join(/* turbopackIgnore: true */ config.folder, name);
     const stat = statSync(full);
     if (now - stat.mtimeMs < STABLE_MS) {
       report.deferred.push(name);

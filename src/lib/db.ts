@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type { AgentEvent, Project, Run, Source, TraceEvent, WatchConfig, Workspace } from './types';
+import type { AgentEvent, EgressRecord, Project, Run, Source, TraceEvent, WatchConfig, Workspace } from './types';
 
 const globals = globalThis as unknown as { evidenceDb?: DatabaseSync };
 export const dataDir = path.resolve(/* turbopackIgnore: true */ process.env.EVIDENCELENS_DATA_DIR || '.data');
@@ -17,7 +17,8 @@ export function db() {
       CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT NOT NULL REFERENCES runs(id), time TEXT NOT NULL, stage TEXT NOT NULL, event TEXT NOT NULL, details TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS watch_configs (project_id TEXT PRIMARY KEY REFERENCES projects(id), data TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS agent_events (id INTEGER PRIMARY KEY AUTOINCREMENT, time TEXT NOT NULL, project_id TEXT, event TEXT NOT NULL, details TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);`);
+      CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS egress (id INTEGER PRIMARY KEY AUTOINCREMENT, time TEXT NOT NULL, run_id TEXT, project_id TEXT, destination TEXT NOT NULL, purpose TEXT NOT NULL, host TEXT NOT NULL, path TEXT NOT NULL, bytes INTEGER NOT NULL, sha256 TEXT NOT NULL, canaries TEXT NOT NULL, decision TEXT NOT NULL, reason TEXT, status INTEGER);`);
     globals.evidenceDb = database;
     // Local worker jobs cannot survive process restarts. Never leave them apparently running.
     const stale = database.prepare('SELECT data FROM runs').all() as { data: string }[];
@@ -115,4 +116,28 @@ export function agentEvents(projectId?: string, limit = 100): AgentEvent[] {
     ? db().prepare('SELECT * FROM agent_events WHERE project_id=? OR project_id IS NULL ORDER BY id DESC LIMIT ?').all(projectId, limit)
     : db().prepare('SELECT * FROM agent_events ORDER BY id DESC LIMIT ?').all(limit)) as { id: number; time: string; project_id: string | null; event: string; details: string }[];
   return rows.map(r => ({ id: r.id, time: r.time, projectId: r.project_id, event: r.event, details: JSON.parse(r.details) }));
+}
+
+type EgressRow = { id: number; time: string; run_id: string | null; project_id: string | null; destination: string; purpose: string; host: string; path: string; bytes: number; sha256: string; canaries: string; decision: 'allowed' | 'blocked'; reason: string | null; status: number | null };
+const toEgress = (r: EgressRow): EgressRecord => ({ id: r.id, time: r.time, runId: r.run_id, projectId: r.project_id, destination: r.destination, purpose: r.purpose, host: r.host, path: r.path, bytes: r.bytes, sha256: r.sha256, canaries: JSON.parse(r.canaries), decision: r.decision, reason: r.reason, status: r.status });
+
+/** Append to the egress ledger. Only metadata and a body hash are stored, never the body itself. */
+export function recordEgress(entry: Omit<EgressRecord, 'id' | 'time' | 'status'>): number {
+  const result = db()
+    .prepare('INSERT INTO egress(time,run_id,project_id,destination,purpose,host,path,bytes,sha256,canaries,decision,reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+    .run(new Date().toISOString(), entry.runId, entry.projectId, entry.destination, entry.purpose, entry.host, entry.path, entry.bytes, entry.sha256, JSON.stringify(entry.canaries), entry.decision, entry.reason);
+  return Number(result.lastInsertRowid);
+}
+
+export function setEgressStatus(id: number, status: number) {
+  db().prepare('UPDATE egress SET status=? WHERE id=?').run(status, id);
+}
+
+export function egressLedger(filter: { runId?: string; projectId?: string } = {}, limit = 500): EgressRecord[] {
+  const rows = (filter.runId
+    ? db().prepare('SELECT * FROM egress WHERE run_id=? ORDER BY id').all(filter.runId)
+    : filter.projectId
+      ? db().prepare('SELECT * FROM egress WHERE project_id=? ORDER BY id DESC LIMIT ?').all(filter.projectId, limit)
+      : db().prepare('SELECT * FROM egress ORDER BY id DESC LIMIT ?').all(limit)) as EgressRow[];
+  return rows.map(toEgress);
 }

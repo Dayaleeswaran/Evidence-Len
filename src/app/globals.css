@@ -63,3 +63,21 @@
 .library-files summary{cursor:pointer;display:flex;gap:6px;align-items:center;color:var(--green)}
 .library-files ul{margin:8px 0 0;padding-left:18px;display:grid;gap:3px}
 .library-files code{overflow-wrap:anywhere}
+
+/* Egress ledger in Run activity */
+.egress{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:12px 0 16px;background:#fbfcfa}
+.egress-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.egress-head h4{display:flex;align-items:center;gap:6px;font-size:12px}
+.egress table{width:100%;border-collapse:collapse;font-size:10.5px}
+.egress th{text-align:left;color:var(--muted);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line)}
+.egress td{padding:6px;border-bottom:1px solid #f0f3ef;vertical-align:top}
+.egress td .pill{margin:0 4px 4px 0;display:inline-block}
+.egress tr.blocked td{background:#fdf3f0}
+.egress .guard{display:inline-flex;align-items:center;gap:4px;font-weight:600}
+.egress .guard.ok{color:var(--green)}
+.egress .guard.no{color:#a2442c}
+.egress-reasons{margin:8px 0 0;padding-left:16px;font-size:10.5px;color:#a2442c}
+.egress table{display:block;overflow-x:auto;max-width:100%}
+.egress td code{word-break:break-all}
+.egress td .pill{white-space:normal;word-break:break-all}
+.egress td:first-child{white-space:nowrap}

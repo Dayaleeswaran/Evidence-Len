@@ -26,6 +26,8 @@ The model has no tool-execution loop or action capabilities. Its structured find
 
 ## Integrations
 
+Egress: all outbound requests go through guardedFetch (src/lib/egress.ts). It checks host, protocol, size, secrets and canary attribution against the request's declared source data, and records each attempt in the egress ledger. See SAFETY.md.
+
 Gemini: fixed https://generativelanguage.googleapis.com/v1beta/interactions; key and Api-Revision 2026-05-20 in server headers, store=false, no arbitrary base URL. Provider schemas constrain structure and enums; full Zod length bounds remain enforced locally to avoid provider grammar-state limits. Up to two HTTP attempts on selected transient status codes, 90-second timeout per request, one quote repair per source. JSON/schema failures stop that source/stage. Raw non-thought response text and usage metadata are logged. No hidden reasoning is requested or saved.
 
 akta.pro: fixed https://api.akta.pro/api/v1/news/, query supplied explicitly by the user, maximum five results requested. The query is not generated from private sources. Import uses cached server-side search results for the current project, expiring after ten minutes. An import saves a provider-summary snapshot with retrieval time, publisher, original URL, and secondary-source notice. Neither the source article nor its links are fetched. A claimed subscription alone does not establish API entitlement.
