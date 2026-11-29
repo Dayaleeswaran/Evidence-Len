@@ -110,7 +110,8 @@ Consider a claim such as **“Later school start times improve academic achievem
 | **Grounded research brief** | A concise synthesis linked to validated evidence records, with coverage disclosed. |
 | **Egress guard and ledger** | Every outbound request is checked in code (fixed hosts, no secrets, no canary that is not part of the analysed source) and recorded. Run activity lists each run's requests and any blocks. |
 | **Integrity notices** | Visible malformed records, duplicate reference IDs, future dates, and suspicious source content. |
-| **Run activity and cancellation** | Stage progress, observable model/validation events, token usage, and a Stop run control. |
+| **Guided workspace** | A three-step guide, Results / Sources / Autopilot / Activity tabs, a slide-over source viewer, plain-language verdict explanations, and toast messages. |
+| **Run activity and cancellation** | Stage progress bar, step-by-step event log, token usage, outbound requests, and a Stop run control. |
 | **Report exports** | Markdown reports, structured JSON, and redacted trace downloads. |
 | **Optional news discovery** | Explicit akta.pro searches and imports labeled as provider-generated secondary summaries. |
 
@@ -204,23 +205,34 @@ Click **Try a demo**. The app creates two invented source documents and prewritt
 
 ## Let the agent watch a folder
 
-1. Open a project and select **Watch a folder** in the **Autopilot** panel. The app creates `watch/<project>-<id>/` with `processed/` and `rejected/` subfolders and a `_HOW-TO-USE.txt`.
+1. Open a project, go to the **Autopilot** tab, and select **Watch a folder**. The app creates `watch/<project>-<id>/` with `processed/` and `rejected/` subfolders and a `_HOW-TO-USE.txt`.
 2. Copy or save supported files into that folder, from a browser download, a synced notes folder, or a script.
 3. The agent checks the folder every few seconds. Accepted files move to `processed/`. Refused files move to `rejected/` with a `.reason.txt` (unsupported type, duplicate, over budget, or project full).
 4. Each batch of new sources starts one unattended re-assessment. Open **What changed** in the Evidence matrix tab, or read `library/<project>/reading-brief.md`.
-5. Press **Kill switch** to stop. Active runs are cancelled and nothing more is filed until you select **Resume agent**.
+5. Press **Kill switch** (or **Stop all** in the sidebar) to stop. Active runs are cancelled and nothing more is filed until you select **Resume agent**.
 
 The loop starts with the server (`npm run dev` or `npm start`); no browser tab needs to stay open. Files arriving during a run wait for the next pass, so a running analysis never has its sources changed underneath it.
 
 ## Your first research project
 
-1. Select **New project** and enter a title and a specific question or claim.
-2. Add your sources. Check their parsing status and any **Source notices**.
-3. Select **Analyze sources**. The pipeline extracts findings, checks quotations, compares evidence, and saves a brief without intermediate intervention.
-4. Read the answer and the **claim-to-evidence matrix**. Review the limitations alongside each assessment.
-5. Click a numbered citation or **Inspect passage** to open the stored text in the source inspector.
-6. Open **Run activity** to inspect observable events. Use **Stop run** to cancel an active analysis.
-7. Download the **Report**, **JSON**, or **Trace JSON** for review or further work.
+The workspace guides you through three steps, shown at the top of every project: **Add sources → Analyze → Review the evidence**.
+
+1. Select **New project** in the sidebar. Enter a title and a specific question, or pick one of the example questions.
+2. Drop files onto the **Sources** tab, or select **Add sources**. Each source shows its status, and any parser notices fold out beneath it.
+3. Select **Analyze sources**. A progress bar shows each stage. Select **Stop run** to cancel.
+4. On the **Results** tab, read the evidence brief, then each claim's verdict and limitations. Hover over a verdict to see what it means, and use the verdict buttons to filter.
+5. Click a numbered citation or a quotation to open the source in a side panel with the exact passage highlighted. Press Esc to close it.
+6. The **Activity** tab shows every step of a run, plus its outbound requests. Download the **Report**, **JSON**, or **Trace JSON** for review.
+
+<p align="center">
+  <img src="docs/assets/ui-results.png" alt="Results tab: three-step guide, evidence brief with numbered citations, and a claim with its verdict and verified quotations" width="100%" />
+</p>
+<p align="center">
+  <img src="docs/assets/ui-source-viewer.png" alt="Source viewer panel with the cited passage highlighted" width="49%" />
+  <img src="docs/assets/ui-autopilot.png" alt="Autopilot tab with the watch folder controls and kill switch" width="49%" />
+</p>
+
+The sidebar shows the agent's status on every page. **Stop all** is the kill switch: it pauses automatic work and cancels active runs.
 
 ### Supported inputs and limits
 
@@ -251,7 +263,7 @@ All uploads must use **UTF-8**. Limits are **10 sources per project**, **10 MB p
 
 ## Use your akta.pro connection
 
-Within a project, select **Discover company & news sources**, enter a query, and search. Up to five results are requested. Choose **Import summary** to save a provider snapshot with its publisher, URL, retrieval time, and secondary-source notice.
+On the **Sources** tab, select **Find news sources (akta.pro)**, enter a query, and search. Up to five results are requested. Choose **Add as source** to save a provider snapshot with its publisher, URL, retrieval time, and secondary-source notice.
 
 The imported content is an **akta.pro-generated summary**. The application does not fetch or claim to have inspected the original article or an underlying research paper. News discovery is optional; uploaded-source analysis works independently of it.
 
@@ -272,7 +284,7 @@ The app runs on loopback and uses a single local workspace. It has no public-use
 
 ## Verification and reliability
 
-**Recorded development checks:** 40 passing unit/adapter/pipeline/agent/egress tests, 4 passing browser tests, plus successful lint, TypeScript, and production build checks. These are local verification results, not a hosted CI badge or a guarantee of future outcomes.
+**Recorded development checks:** 40 passing unit/adapter/pipeline/agent/egress tests, 6 passing browser tests, plus successful lint, TypeScript, and production build checks. These are local verification results, not a hosted CI badge or a guarantee of future outcomes.
 
 Live evaluation exercised the four supplied Research & Study inputs and two synthetic controls. The records include provider failures, quotation-validation failures, semantic errors, fixes, and reruns. A completed workflow is not automatically a correct assessment.
 
@@ -353,7 +365,7 @@ See [AGENT.md](AGENT.md) for the model contract, execution stages, and operation
 
 | Symptom | What to do |
 | --- | --- |
-| **A key is configured, but analysis fails.** | Inspect Run activity and the visible provider error. Check account access, quota, and the configured model; restart after editing `.env.local`. |
+| **A key is configured, but analysis fails.** | Open the **Activity** tab and read the provider error. Check account access, quota, and the configured model; restart after editing `.env.local`. |
 | **News discovery is unavailable.** | Set `AKTA_API_KEY` and confirm News Signals API access with akta.pro. |
 | **A source cannot be parsed.** | Check its extension, UTF-8 encoding, and limits. For a reading list, inspect malformed-record notices. |
 | **The result is partial.** | Read the coverage statement and source notices. Partial input or rejected evidence is kept visible. |
