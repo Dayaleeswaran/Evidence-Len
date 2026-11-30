@@ -8,13 +8,14 @@ import { Badge, EmptyState } from './ui';
 import { ResearchCard } from './research-panel';
 import { DeadlinesCard } from './deadlines-card';
 
-export function ResultsTab({ run, sources, selected, onInspect, onOpenDeadline, onView, onAddSources, onAnalyze, canAnalyze }: {
+export function ResultsTab({ run, sources, selected, onInspect, onOpenDeadline, onView, onOpenLibrary, onAddSources, onAnalyze, canAnalyze }: {
   run?: Run;
   sources: Source[];
   selected: string;
   onInspect: (evidence: Evidence) => void;
   onView: (source: Source) => void;
   onOpenDeadline: (deadline: Deadline) => void;
+  onOpenLibrary: () => void;
   onAddSources: () => void;
   onAnalyze: () => void;
   canAnalyze: boolean;
@@ -43,7 +44,7 @@ export function ResultsTab({ run, sources, selected, onInspect, onOpenDeadline, 
 
   return (
     <div className="results-grid">
-      {run.mode === 'live' && run.status !== 'running' && <ChangesCard run={run} />}
+      {run.mode === 'live' && run.status !== 'running' && <ChangesCard run={run} onOpenLibrary={onOpenLibrary} />}
       {run.status !== 'running' && <DeadlinesCard run={run} sources={sources} onOpen={onOpenDeadline} />}
       {run.mode === 'live' && run.status !== 'running' && <ResearchCard research={run.research} sources={sources} onView={onView} />}
 
@@ -131,7 +132,7 @@ function ClaimCard({ assessment, index, run, sources, selected, onInspect }: { a
 const CHANGE_LABEL: Record<ClaimChange['kind'], string> = { changed: 'Verdict changed', new: 'New claim', dropped: 'No longer assessed', unchanged: 'Unchanged' };
 
 /** What changed since the previous run: the trigger, each verdict that moved, and library files written. */
-export function ChangesCard({ run }: { run: Run }) {
+export function ChangesCard({ run, onOpenLibrary }: { run: Run; onOpenLibrary: () => void }) {
   if (!run.diff) return null;
   const trigger = run.trigger ?? { kind: 'manual' as const };
   const moved = run.diff.changes.filter(c => c.kind !== 'unchanged');
@@ -161,10 +162,9 @@ export function ChangesCard({ run }: { run: Run }) {
       )}
       {unchanged > 0 && <p className="muted" style={{ marginTop: 10, fontSize: 13.5 }}>{unchanged} verdict(s) unchanged.</p>}
       {run.outputs && run.outputs.length > 0 && (
-        <details className="library-files">
-          <summary><LibraryBig size={15} /> Saved to your research library ({run.outputs.length} files)</summary>
-          <ul>{run.outputs.map(file => <li key={file}><code>library/{file}</code></li>)}</ul>
-        </details>
+        <button className="btn ghost sm" style={{ marginTop: 10, paddingLeft: 0 }} onClick={onOpenLibrary}>
+          <LibraryBig size={15} /> Saved to your research library ({run.outputs.length} files) · Open library
+        </button>
       )}
     </section>
   );

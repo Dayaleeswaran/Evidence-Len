@@ -28,7 +28,7 @@ export function projectFolderName(project: Project) {
   return `${slug(project.title, 'project')}-${project.id.slice(0, 8)}`;
 }
 
-function contained(root: string, ...segments: string[]) {
+export function contained(root: string, ...segments: string[]) {
   const target = path.resolve(root, ...segments);
   if (target !== root && !target.startsWith(root + path.sep)) throw new Error('Refusing to write outside the research library');
   return target;
@@ -93,12 +93,22 @@ function sourceNoteName(source: Source) {
   return `${slug(source.name.replace(/\.[a-z]+$/i, ''), 'source')}-${source.id.slice(0, 8)}.md`;
 }
 
+/** A human title for a source: the paper or article title for sources the agent found, else the file name. */
+export function sourceDisplayName(source: Source) {
+  const lines = source.text.split('\n');
+  const paper = lines[0]?.startsWith('# OpenAlex record: ') ? lines[0].slice('# OpenAlex record: '.length).trim() : '';
+  const news = lines.find(line => line.startsWith('Title: '))?.slice(7).trim();
+  if (paper) return `Paper: ${paper}`;
+  if (source.name.startsWith('akta-news-') && news) return `News: ${news}`;
+  return source.name;
+}
+
 function sourceNote(source: Source, run: Run) {
   const evidence = run.evidence.filter(e => e.sourceId === source.id);
   const verdicts = run.assessments.filter(a => a.evidenceIds.some(id => evidence.some(e => e.id === id)));
   return [
-    `# ${source.name}`,
-    `- Type: ${source.type}\n- Status: ${source.status}\n- Origin: ${source.origin || 'uploaded'}\n- Added: ${source.createdAt}\n- SHA-256: \`${source.hash}\``,
+    `# ${sourceDisplayName(source)}`,
+    `- File: ${source.name}\n- Type: ${source.type}\n- Status: ${source.status}\n- Origin: ${source.origin || 'uploaded'}\n- Added: ${source.createdAt}\n- SHA-256: \`${source.hash}\``,
     '## Validated passages',
     evidence.map(e => `> ${e.excerpt.replace(/\n/g, '\n> ')}\n\nLine ${e.line} · ${e.relationship} · ${e.claim}\n\nMethods: ${e.methods}${e.limitations.length ? `\n\nLimitations: ${e.limitations.join('; ')}` : ''}`).join('\n\n---\n\n') || '_No validated passages from this source in the latest run._',
     '## Verdicts citing this source',
