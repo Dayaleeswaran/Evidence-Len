@@ -14,7 +14,7 @@ const STATUS_TEXT: Record<DeadlineGroup['status'], string> = {
 };
 
 function when(d: Deadline) {
-  if (!d.date) return d.dateIssue ? `invalid date (${d.dateIssue})` : 'date not determined';
+  if (!d.date) return d.dateIssue ? `invalid date (${d.dateIssue})` : d.writtenDay ?? 'date not determined';
   return d.time ? `${d.date} ${d.time}` : d.date;
 }
 
