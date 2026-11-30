@@ -9,6 +9,7 @@ import { createDemo } from '@/lib/demo';
 import { newsSnapshot, searchNews } from '@/lib/akta';
 import { researchStatus, setResearchEnabled } from '@/lib/research-settings';
 import { reportMarkdown } from '@/lib/export';
+import { deadlinesIcs } from '@/lib/calendar';
 import type { NewsItem } from '@/lib/types';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -59,6 +60,11 @@ async function handle(request: NextRequest) {
       if (resource === 'runs' && id) {
         const run = getRun(id); const { project, sources } = workspace(run.projectId); const included = sources.filter(s => run.sourceIds.includes(s.id));
         if (action === 'trace') return download(redact(trace(id)), `trace-${id}.json`);
+        if (action === 'deadlines.ics') {
+          const ics = deadlinesIcs(run, included);
+          if (!ics) throw new Error('This run has no unambiguous deadlines to add to a calendar');
+          return new NextResponse(ics, { headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': `attachment; filename="evidencelens-deadlines-${id.slice(0, 8)}.ics"`, 'Cache-Control': 'no-store' } });
+        }
         if (action === 'export') {
           if (request.nextUrl.searchParams.get('format') === 'md') return new NextResponse(reportMarkdown(run, included, project.question), { headers: { 'Content-Type': 'text/markdown; charset=utf-8', 'Content-Disposition': `attachment; filename="evidencelens-${id}.md"` } });
           return download(redact({ project, run, sources: included }), `evidencelens-${id}.json`);
