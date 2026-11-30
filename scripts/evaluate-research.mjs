@@ -56,7 +56,7 @@ const summary = {
   status: run.status,
   trigger: run.trigger,
   research: run.research,
-  addedSources: sources.filter(s => run.research?.importedSourceIds.includes(s.id)).map(s => ({ name: s.name, origin: s.origin, title: s.text.split('\n').find(l => l.startsWith('Title: '))?.slice(7) })),
+  addedSources: sources.filter(s => run.research?.importedSourceIds.includes(s.id)).map(s => ({ name: s.name, origin: s.origin, title: s.text.split('\n').find(l => l.startsWith('Title: '))?.slice(7) ?? s.text.split('\n')[0].replace(/^# OpenAlex record: /, '') })),
   verdicts: run.assessments.map(a => ({ claim: a.claim, label: a.label })),
   diff: run.diff?.summary,
   egress: egress.map(e => ({ destination: e.destination, purpose: e.purpose, decision: e.decision, status: e.status, canaries: e.canaries })),
