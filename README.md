@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Dayaleeswaran/evidence-lens/actions/workflows/ci.yml"><img src="https://github.com/Dayaleeswaran/evidence-lens/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" /></a>
   <img src="https://img.shields.io/badge/Track-Research%20%26%20Study-2563EB?style=flat-square" alt="Track: Research and Study" />
   <img src="https://img.shields.io/badge/Node.js-22.13%2B-0F172A?style=flat-square" alt="Requires Node.js 22.13 or newer" />
   <img src="https://img.shields.io/badge/Next.js-16-2563EB?style=flat-square" alt="Built with Next.js 16" />
@@ -296,7 +297,7 @@ The app runs on loopback and uses a single local workspace. It has no public-use
 
 ## Verification and reliability
 
-**Recorded development checks:** 53 passing unit/adapter/pipeline/agent/egress/research tests, 7 passing browser tests, plus successful lint, TypeScript, and production build checks. These are local verification results, not a hosted CI badge or a guarantee of future outcomes.
+**Recorded development checks:** 53 passing unit/adapter/pipeline/agent/egress/research tests, 7 passing browser tests, plus successful lint, TypeScript, and production build checks. The same checks, including the browser tests, run on GitHub Actions for every pull request and every push to `main` ([CI workflow](.github/workflows/ci.yml)). They show the code works, not that the model's judgements are correct.
 
 Live evaluation exercised the four supplied Research & Study inputs and two synthetic controls. The records include provider failures, quotation-validation failures, semantic errors, fixes, and reruns. A completed workflow is not automatically a correct assessment.
 
