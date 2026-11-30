@@ -102,7 +102,7 @@ Consider a claim such as **“Later school start times improve academic achievem
 | **Watch-folder agent** | A per-project inbox. New files are filed and re-assessed unattended, with hourly run caps and type, size and duplicate limits enforced in code. |
 | **Verdict change tracking** | Each run is compared with the last one: changed, new and dropped claims, plus how much new-source evidence each relies on. |
 | **Research library** | Markdown briefs, per-source notes, and a reading brief with a change log, written to `library/` for any editor or notes app. |
-| **Agent research (opt-in)** | When a verdict is uncertain, the agent decides by itself whether to search akta.pro, writes short queries (checked by code so they never copy your documents), picks relevant results, adds them as secondary sources, and re-assesses. At most 2 searches and 2 new sources per run. |
+| **Agent research (opt-in)** | When a verdict is uncertain, the agent decides by itself whether to search scholarly papers (OpenAlex, free) or news (akta.pro). It writes short queries (checked by code so they never copy your documents), picks relevant results, adds them as sources, and re-assesses. At most 2 searches and 2 new sources per run. |
 | **Kill switch** | One button pauses all autonomous work, cancels active runs, and aborts in-flight provider requests. It persists across restarts. |
 | **Agent decision log** | A live feed and stored log of every file filed or refused (with reason), every run started or skipped, and every pause. |
 | **Persistent research projects** | A question or claim, source collection, and saved run history. |
@@ -207,14 +207,14 @@ Click **Try a demo**. The app creates two invented source documents and prewritt
 
 ## Let the agent look for more evidence
 
-On the **Autopilot** tab, select **Let the agent search** under *Agent research*. It needs `AKTA_API_KEY`. From then on, any run of that project, manual or from the watch folder, may include one extra stage when a verdict is insufficient, mixed or only partially supported:
+On the **Autopilot** tab, select **Let the agent search** under *Agent research*. Paper search uses OpenAlex and needs no key; news search additionally needs `AKTA_API_KEY`. From then on, any run of that project, manual or from the watch folder, may include one extra stage when a verdict is insufficient, mixed or only partially supported:
 
-1. The agent decides whether outside reporting could help, and writes up to 2 short keyword queries.
-2. Code checks each query. A query that copies five or more consecutive words from your sources is blocked before it is sent. Allowed queries go to akta.pro through the egress guard.
-3. The agent picks at most 2 relevant results. They are added as sources labelled *Found by the agent (news summary)*.
+1. The agent decides whether outside material could help, and writes up to 2 short keyword queries. For each one it chooses **papers** (OpenAlex titles, metadata and authors' abstracts) or **news** (akta.pro summaries).
+2. Code checks each query. A query that copies five or more consecutive words from your sources is blocked before it is sent. Allowed queries go to OpenAlex or akta.pro through the egress guard.
+3. The agent picks at most 2 relevant results. They are added as sources labelled *Found by the agent (paper abstract)* or *(news summary)*. Paper sources keep the authors, venue, year, DOI and citation count; full texts and DOIs are not followed.
 4. The new sources are read with the same quotation checks, and the question is assessed again.
 
-The **Results** tab shows the agent's reasoning, every query and its outcome, and the sources it added. The **Activity** tab shows each tool call. Provider summaries are secondary accounts, so they rarely settle a verdict on their own; their value is pointing you to the primary study to add. See the [live run](tests/live-evaluation/research/RESULTS.md).
+The **Results** tab shows the agent's reasoning, every query and its outcome, and the sources it added. The **Activity** tab shows each tool call. In a [live run with papers](tests/live-evaluation/research-openalex/RESULTS.md), the agent found a causal study and a review on the question and moved the verdict from *Insufficient* to *Mixed evidence*, stating that only abstracts were read. News summaries rarely settle a verdict; in the [news-only run](tests/live-evaluation/research/RESULTS.md), their value was pointing to the primary study.
 
 ## Let the agent watch a folder
 
@@ -286,8 +286,8 @@ The imported content is an **akta.pro-generated summary**. The application does 
 | --- | --- |
 | **Local storage** | Projects, source text, reports, and traces are stored in SQLite under `.data`; original bytes use opaque filenames under `.data/originals`. |
 | **Live analysis** | Included source text and integrity information are sent to Gemini. The app uses the Interactions API with `store=false`; provider data policies still apply. |
-| **News search** | Queries you type, or, if you turn on agent research, short policy-checked queries the agent writes, are sent to akta.pro. Agent queries cannot copy text from your sources. Source URLs are never fetched. |
-| **Outbound requests** | Only two hosts can ever be contacted: Gemini for analysis and akta.pro for explicit searches. Each request is policy-checked and logged in the egress ledger (metadata and a hash, not the body). |
+| **Searches** | Queries you type are sent to akta.pro. If you turn on agent research, short policy-checked queries the agent writes are sent to OpenAlex or akta.pro. Agent queries cannot copy text from your sources. Source URLs are never fetched. |
+| **Outbound requests** | Only three hosts can ever be contacted: Gemini for analysis, akta.pro for news, and OpenAlex for papers. Each request is policy-checked and logged in the egress ledger (metadata and a hash, not the body). |
 | **Model capabilities** | No shell, arbitrary filesystem, browser, email, payment, or unrestricted HTTP tools are exposed to the research model. |
 | **Cancellation** | Stops local requests and subsequent stages. Processing already accepted by a provider may continue or incur charges. |
 | **Exports** | Configured keys are redacted, but reports and traces can contain source excerpts. Review them before sharing. |
@@ -297,12 +297,13 @@ The app runs on loopback and uses a single local workspace. It has no public-use
 
 ## Verification and reliability
 
-**Recorded development checks:** 53 passing unit/adapter/pipeline/agent/egress/research tests, 7 passing browser tests, plus successful lint, TypeScript, and production build checks. The same checks, including the browser tests, run on GitHub Actions for every pull request and every push to `main` ([CI workflow](.github/workflows/ci.yml)). They show the code works, not that the model's judgements are correct.
+**Recorded development checks:** 58 passing unit/adapter/pipeline/agent/egress/research tests, 7 passing browser tests, plus successful lint, TypeScript, and production build checks. The same checks, including the browser tests, run on GitHub Actions for every pull request and every push to `main` ([CI workflow](.github/workflows/ci.yml)). They show the code works, not that the model's judgements are correct.
 
 Live evaluation exercised the four supplied Research & Study inputs and two synthetic controls. The records include provider failures, quotation-validation failures, semantic errors, fixes, and reruns. A completed workflow is not automatically a correct assessment.
 
 | Evaluation material | What to inspect |
 | --- | --- |
+| [Agent research with papers](tests/live-evaluation/research-openalex/RESULTS.md) | Live, unattended: a first attempt whose design-heavy query found nothing relevant, the query fix, and a second attempt that added a causal study and a review. |
 | [Agent research](tests/live-evaluation/research/RESULTS.md) | A live, unattended run where the agent decided to search, filtered noisy results, added one relevant lead, and kept the verdict honest. |
 | [Trap Pack via watch folder](tests/trap-pack/watch-run/RESULTS.md) | Unattended trap runs with the egress guard on, including the leak path it caught, the fix and re-run, and a [canary audit](tests/trap-pack/watch-run/CANARY-SCAN.md). |
 | [Autonomy evaluation](tests/live-evaluation/autonomy/RESULTS.md) | Live unattended runs, the verdict diff, kill switch mid-request, and the paused-agent check. |
@@ -370,6 +371,7 @@ src/lib/diff.ts           Verdict comparison between consecutive runs
 src/lib/library.ts        Markdown research library writer
 src/lib/research.ts       Agent research: decide, search, choose, import
 src/lib/research-policy.ts  Code-enforced rules for agent-written queries
+src/lib/openalex.ts       OpenAlex paper search and abstract-only sources
 src/components/autopilot.tsx  Autopilot panel and What changed card
 tests/                    Automated checks and evaluation records
 docs/                     Architecture references, verification, and demo guide
@@ -399,7 +401,7 @@ Extraction may miss relevant material even when all chunks are supplied. Later s
 
 The verdict diff matches claims by a model-proposed reference (validated against the previous run) or by wording similarity. A heavily reworded claim may appear as one dropped claim and one new claim. Agent-filed sources count toward the same 10-source and 120,000-character project limits.
 
-Planned improvements include text-based PDF support with page citations, fetching primary papers the agent finds (with approval), stronger assessment review, and improved project management. These are future work, not shipped features.
+Planned improvements include text-based PDF support with page citations, fetching open-access full texts of papers the agent finds (with approval), stronger assessment review, and improved project management. These are future work, not shipped features.
 
 ## License and acknowledgments
 
