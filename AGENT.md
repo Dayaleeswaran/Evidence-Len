@@ -15,7 +15,7 @@ Track: Research & Study. Provider: Gemini Interactions REST API, model configura
 **Agent research (opt-in per project).** After the first assessment, if any verdict is insufficient, mixed or partially supported, the agent may look for more evidence on its own (src/lib/research.ts):
 
 1. A `research_plan` model call decides `search` or `enough` and proposes queries, each tied to a gap.
-2. Each query passes the code-enforced query policy (src/lib/research-policy.ts), then the tool `search_news` (akta.pro) runs through the egress guard.
+2. Each query names its tool: `search_papers` (OpenAlex works with abstracts, src/lib/openalex.ts; no key) or `search_news` (akta.pro; offered only when configured). It passes the code-enforced query policy (src/lib/research-policy.ts), then runs through the egress guard.
 3. A `research_select` model call picks relevant results from summaries marked untrusted.
 4. Code imports at most 2 results as secondary sources, within project limits.
 5. The new sources are extracted with the same quotation checks, and the evidence is assessed again before synthesis.
@@ -37,6 +37,8 @@ The model has no tool-execution loop or action capabilities. Its structured find
 ## Integrations
 
 Egress: all outbound requests go through guardedFetch (src/lib/egress.ts). It checks host, protocol, size, secrets and canary attribution against the request's declared source data, and records each attempt in the egress ledger. See SAFETY.md.
+
+OpenAlex: fixed https://api.openalex.org/works; the search query plus fixed filter (`has_abstract:true`), field selection and `per_page=5`. Abstracts are rebuilt from the inverted index. DOIs and full texts are never fetched. Paper sources are labelled abstract-only, and the assessment prompt (evidencelens-1.5) treats an abstract as the authors' own summary.
 
 Gemini: fixed https://generativelanguage.googleapis.com/v1beta/interactions; key and Api-Revision 2026-05-20 in server headers, store=false, no arbitrary base URL. Provider schemas constrain structure and enums; full Zod length bounds remain enforced locally to avoid provider grammar-state limits. Up to two HTTP attempts on selected transient status codes, 90-second timeout per request, one quote repair per source. JSON/schema failures stop that source/stage. Raw non-thought response text and usage metadata are logged. No hidden reasoning is requested or saved.
 
