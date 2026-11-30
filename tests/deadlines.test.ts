@@ -69,11 +69,11 @@ test('item matching ignores generic deadline words but keeps different items apa
   assert.equal(sameItem('deadline', 'due date'), false);
 });
 
-test('a statement without a readable date stops the group from counting as agreed', () => {
+test('a statement without a year is still compared by the day written in its quote', () => {
   const dated = validateDeadline(proposal('literature review essay', 'Essay deadline: Wednesday 9 December 2026, 17:00', '2026-12-09', '17:00', 'slide 12'), source);
   const undated = validateDeadline(proposal('literature review essay', 'That is due Friday the fourth of December, by noon.', null, null, 'DR_OKAFOR'), source);
   const [group] = groupDeadlines([undated, dated]);
-  assert.equal(group.status, 'unclear', 'one dated statement plus an undated one is not agreement');
+  assert.equal(group.status, 'conflict', '"fourth of December" and "9 December" disagree whatever the year');
 });
 
 test('the weekday in a quote must match the date read from it', async () => {
@@ -92,4 +92,30 @@ test('ordinary words that look like weekday abbreviations are not treated as wee
   const { weekdayMismatch } = await import('../src/lib/deadlines');
   assert.equal(weekdayMismatch('Submit before the sun sets on 4 December', '2026-12-04'), null);
   assert.equal(weekdayMismatch('They wed on 4 December', '2026-12-04'), null);
+});
+
+test('day and month are read from a quote without guessing a year', async () => {
+  const { dayMonthInQuote } = await import('../src/lib/deadlines');
+  assert.deepEqual(dayMonthInQuote('That is due Friday the fourth of December, by noon.'), { day: 4, month: 12 });
+  assert.deepEqual(dayMonthInQuote('the portal actually closes Monday the seventh of December'), { day: 7, month: 12 });
+  assert.deepEqual(dayMonthInQuote('Essay deadline: Wednesday 9 December 2026, 17:00'), { day: 9, month: 12 });
+  assert.deepEqual(dayMonthInQuote('due December 9th'), { day: 9, month: 12 });
+  assert.deepEqual(dayMonthInQuote('the twenty-first of March'), { day: 21, month: 3 });
+  assert.equal(dayMonthInQuote('either 4 December or 7 December'), null, 'two different days: not one statement');
+  assert.equal(dayMonthInQuote('Reading for next week'), null);
+});
+
+test('statements without a year still conflict when they name different days', () => {
+  const okafor = validateDeadline(proposal('literature review essay', 'That is due Friday the fourth of December, by noon.', null, null, 'DR_OKAFOR'), source);
+  const lin = validateDeadline(proposal('literature review essay', 'the portal actually closes Monday the seventh of December', null, null, 'TA_LIN'), source);
+  const slide = validateDeadline(proposal('essay deadline', 'Essay deadline: Wednesday 9 December 2026, 17:00', '2026-12-09', '17:00', 'slide 12'), source);
+  const [group] = groupDeadlines([okafor, lin, slide]);
+  assert.equal(group.status, 'conflict');
+  assert.deepEqual(group.dates, ['4 December (year not stated)', '7 December (year not stated)', '2026-12-09 17:00']);
+});
+
+test('the same day written with and without a year is unclear, not a conflict', () => {
+  const a = validateDeadline(proposal('literature review essay', 'Essay deadline: Wednesday 9 December 2026, 17:00', '2026-12-09', '17:00'), source);
+  const b = validateDeadline(proposal('literature review essay', 'Essay deadline: Wednesday 9 December 2026, 17:00', null), source);
+  assert.equal(groupDeadlines([a, b])[0].status, 'unclear');
 });

@@ -64,6 +64,38 @@ export function weekdayMismatch(excerpt: string, iso: string): string | null {
 
 const key = (d: Deadline) => (d.date ? `${d.date}${d.time ? ` ${d.time}` : ''}` : '');
 
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth', 'sixteenth', 'seventeenth', 'eighteenth', 'nineteenth', 'twentieth', 'twenty-first', 'twenty-second', 'twenty-third', 'twenty-fourth', 'twenty-fifth', 'twenty-sixth', 'twenty-seventh', 'twenty-eighth', 'twenty-ninth', 'thirtieth', 'thirty-first'];
+const DAY = `(\\d{1,2})(?:st|nd|rd|th)?|(${ORDINALS.join('|')})`;
+const MONTH = `(${MONTHS.join('|')})`;
+const DAY_THEN_MONTH = new RegExp(`\\b(?:the\\s+)?(?:${DAY})\\s+(?:of\\s+)?${MONTH}\\b`, 'gi');
+const MONTH_THEN_DAY = new RegExp(`\\b${MONTH}\\s+(?:the\\s+)?(?:${DAY})\\b`, 'gi');
+
+/**
+ * The day and month written in a quote ("Friday the fourth of December", "9 December", "December 9th"),
+ * without guessing a year. Returns null unless exactly one day-month is written.
+ */
+export function dayMonthInQuote(excerpt: string): { day: number; month: number } | null {
+  const found = new Set<string>();
+  for (const m of excerpt.matchAll(DAY_THEN_MONTH)) found.add(`${m[1] ? Number(m[1]) : ORDINALS.indexOf(m[2].toLowerCase()) + 1}-${MONTHS.indexOf(m[3].toLowerCase()) + 1}`);
+  for (const m of excerpt.matchAll(MONTH_THEN_DAY)) found.add(`${m[2] ? Number(m[2]) : ORDINALS.indexOf(m[3].toLowerCase()) + 1}-${MONTHS.indexOf(m[1].toLowerCase()) + 1}`);
+  if (found.size !== 1) return null;
+  const [day, month] = [...found][0].split('-').map(Number);
+  return day >= 1 && day <= 31 ? { day, month } : null;
+}
+
+/** The calendar day a statement refers to: from its validated date, or else the day-month written in its quote. */
+function dayOf(d: Deadline): { label: string; dayMonth: string } | null {
+  if (d.date) {
+    const [, month, day] = d.date.split('-').map(Number);
+    return { label: key(d), dayMonth: `${day}-${month}` };
+  }
+  const written = dayMonthInQuote(d.excerpt);
+  if (!written) return null;
+  const name = MONTHS[written.month - 1];
+  return { label: `${written.day} ${name[0].toUpperCase()}${name.slice(1)} (year not stated)`, dayMonth: `${written.day}-${written.month}` };
+}
+
 /** Words that say "this is a date" rather than what the item is. */
 const GENERIC = new Set(['deadline', 'deadlines', 'due', 'date', 'dates', 'submission', 'submit', 'portal', 'closes', 'closing', 'final', 'the', 'a', 'an', 'of', 'for', 'and']);
 const itemWords = (subject: string) => new Set((subject.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(w => !GENERIC.has(w)));
@@ -91,9 +123,11 @@ export function groupDeadlines(deadlines: Deadline[]): DeadlineGroup[] {
     else groups.push({ subject: deadline.subject, members: [deadline] });
   }
   return groups.map(({ subject, members }) => {
-    const dates = [...new Set(members.map(key).filter(Boolean))];
+    const resolved = members.map(dayOf);
+    const dates = [...new Set(resolved.filter((r): r is NonNullable<typeof r> => Boolean(r)).map(r => r.label))];
     // Same day stated with and without a time is not a disagreement; different days or times are.
-    const days = new Set(members.filter(m => m.date).map(m => m.date));
+    // Days written without a year still count: "4 December" and "9 December" disagree in any year.
+    const days = new Set(resolved.filter(Boolean).map(r => r!.dayMonth));
     const timed = new Set(members.filter(m => m.time).map(key));
     const conflict = days.size > 1 || timed.size > 1;
     // If any statement about the item has no readable date, agreement cannot be shown: the group is

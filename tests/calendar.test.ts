@@ -42,7 +42,7 @@ test('the Markdown lists every statement, marks the conflict, and quotes each so
   assert.match(md, /## essay\n\n\*\*CONFLICT: different dates stated; not resolved/);
   assert.match(md, /2026-12-04 12:00 · 2026-12-07/);
   assert.match(md, /> the portal closes Monday 7 December/);
-  assert.match(md, /## quiz\n\n\*\*No valid date could be read\*\*/);
+  assert.match(md, /## quiz\n\n\*\*No valid date could be read for every statement/);
   assert.match(md, /invalid date \("2026-02-30" is not a real calendar date/);
 });
 

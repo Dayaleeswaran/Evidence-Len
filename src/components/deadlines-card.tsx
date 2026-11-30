@@ -8,7 +8,7 @@ const STATUS: Record<DeadlineGroup['status'], { tone: 'red' | 'green' | 'cyan' |
   conflict: { tone: 'red', text: 'Conflict: not resolved', help: 'Different dates were stated for this item. EvidenceLens does not pick one; check with whoever set it.' },
   agreed: { tone: 'green', text: 'Agreed', help: 'Stated more than once and every statement gives the same date.' },
   single: { tone: 'cyan', text: 'Stated once', help: 'Only one statement gives this date.' },
-  unclear: { tone: 'amber', text: 'Date unclear', help: 'A date was mentioned but could not be read as a real calendar date.' },
+  unclear: { tone: 'amber', text: 'Date unclear', help: 'At least one statement has a missing, incomplete or invalid date, so agreement cannot be confirmed. Not added to the calendar.' },
 };
 
 function formatDate(d: Deadline) {

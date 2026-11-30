@@ -10,7 +10,7 @@ const STATUS_TEXT: Record<DeadlineGroup['status'], string> = {
   single: 'Stated once',
   agreed: 'Stated more than once, all agree',
   conflict: 'CONFLICT: different dates stated; not resolved, check with the organiser',
-  unclear: 'No valid date could be read',
+  unclear: 'No valid date could be read for every statement; not added to the calendar',
 };
 
 function when(d: Deadline) {
