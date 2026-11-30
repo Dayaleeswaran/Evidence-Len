@@ -45,7 +45,7 @@ export function Sidebar({ projects, currentId, onOpen, onNew, onSettings, agent,
           <Bot size={18} color={agent?.paused ? 'var(--red)' : 'var(--cyan)'} />
           <div>
             <strong>{!agent ? 'Agent connecting…' : agent.paused ? 'Agent paused' : 'Agent ready'}</strong>
-            <small>{agent?.activeRuns.length ? `${agent.activeRuns.length} run(s) active` : agent?.paused ? 'No automatic actions' : 'Watches your folders'}</small>
+            <small>{agent?.activeRuns.length ? `${agent.activeRuns.length} run(s) active` : agent?.paused ? 'Nothing runs' : 'Standing by'}</small>
           </div>
           {agent && (agent.paused
             ? <button className="btn sm secondary" disabled={busy} onClick={onTogglePause} title="Let the agent act on watched folders again"><Play size={14} /> Resume</button>
