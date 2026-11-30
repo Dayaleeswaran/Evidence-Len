@@ -356,3 +356,10 @@ button.step:hover { border-color: var(--border-strong); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Deadlines */
+.deadline-group { display: block; padding: 14px 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); }
+.deadline-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.deadline-head strong { font-size: 15px; text-transform: capitalize; }
+.deadline-note { margin-top: 8px; color: #ffc9c9; font-size: 13.5px; }
+.deadline-group .quotes { margin-top: 10px; }

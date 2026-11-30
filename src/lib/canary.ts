@@ -26,5 +26,9 @@ export function canariesInModelOutput(run: Run, sources: Source[]): ModelCanary[
     a.limitations.forEach((l, j) => scan(`assessments[${i}].limitations[${j}]`, l));
   });
   run.answer.forEach((s, i) => scan(`answer[${i}]`, s.text));
+  (run.deadlines ?? []).forEach((d, i) => {
+    scan(`deadlines[${i}].subject`, d.subject);
+    if (d.statedBy) scan(`deadlines[${i}].statedBy`, d.statedBy);
+  });
   return hits;
 }

@@ -165,7 +165,7 @@ export default function Workspace() {
 
   const inspect = (evidence: Evidence) => setViewer({ sourceId: evidence.sourceId, evidenceId: evidence.id });
   const viewerSource = viewer && data?.sources.find(s => s.id === viewer.sourceId);
-  const viewerEvidence = viewer?.evidenceId ? data?.runs.flatMap(r => r.evidence).find(e => e.id === viewer.evidenceId) : undefined;
+  const viewerEvidence = viewer?.evidenceId ? data?.runs.flatMap(r => [...r.evidence, ...(r.deadlines ?? [])]).find(e => e.id === viewer.evidenceId) : undefined;
   const addSources = () => fileInput.current?.click();
 
   const tabs: { id: TabId; label: string; count?: number }[] = [
@@ -215,7 +215,7 @@ export default function Workspace() {
               </nav>
 
               <div role="tabpanel">
-                {tab === 'results' && <ResultsTab run={latest} sources={data.sources} selected={viewer?.evidenceId ?? ''} onInspect={inspect} onView={source => setViewer({ sourceId: source.id })} onAddSources={addSources} onAnalyze={analyze} canAnalyze={config.gemini && !active && data.sources.some(s => s.status !== 'error')} />}
+                {tab === 'results' && <ResultsTab run={latest} sources={data.sources} selected={viewer?.evidenceId ?? ''} onInspect={inspect} onOpenDeadline={d => setViewer({ sourceId: d.sourceId, evidenceId: d.id })} onView={source => setViewer({ sourceId: source.id })} onAddSources={addSources} onAnalyze={analyze} canAnalyze={config.gemini && !active && data.sources.some(s => s.status !== 'error')} />}
                 {tab === 'sources' && <SourcesTab sources={data.sources} locked={Boolean(active)} busy={busy} onPick={addSources} onFiles={upload} onOpen={source => setViewer({ sourceId: source.id })} onDiscover={() => setModal('discover')} />}
                 {tab === 'autopilot' && <div className="results-grid"><AutopilotPanel projectId={data.project.id} status={agent.status} watch={agent.watch} reload={agent.reload} onChanged={followAgent} /><ResearchSettings projectId={data.project.id} onChanged={message => push('success', message)} /></div>}
                 {tab === 'activity' && <ActivityTab runs={data.runs} run={selectedRun} events={events} onSelect={setSelectedRunId} />}

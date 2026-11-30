@@ -1,6 +1,7 @@
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { reportMarkdown } from './export';
+import { deadlinesIcs, deadlinesMarkdown } from './calendar';
 import type { Project, Run, RunDiff, Source } from './types';
 
 /**
@@ -79,6 +80,10 @@ function readingBrief(project: Project, runs: Run[], sources: Source[]) {
     latest?.answer.map(s => `${s.text} ${cite(latest, s.evidenceIds)}`).join('\n\n') || '_No validated synthesis yet._',
     '## Change log',
     finished.map(r => `### ${r.finishedAt} — ${triggerText(r)}\nRun \`${r.id}\` (${r.status}). Brief: \`briefs/${stamp(r.createdAt)}-${r.id.slice(0, 8)}.md\`\n\n${changesMarkdown(r.diff)}`).join('\n\n') || '_Nothing yet._',
+    '## Deadlines',
+    latest?.deadlineGroups?.length
+      ? latest.deadlineGroups.map(g => `- **${g.subject}**: ${g.status === 'conflict' ? `CONFLICT (${g.dates.join(' / ')}); not resolved` : g.status === 'unclear' ? 'date unclear' : g.dates.join(' / ')}`).join('\n') + '\n\nDetails and quotes: `deadlines.md`. Unambiguous deadlines only: `deadlines.ics`.'
+      : '_No dates or deadlines found in the sources._',
     '## Sources in this project',
     sources.map(s => `- ${s.name} (${s.status}${s.origin ? `, ${s.origin}` : ''}) → \`notes/${sourceNoteName(s)}\``).join('\n') || '_None._',
   ].join('\n\n') + '\n';
@@ -120,6 +125,11 @@ export function writeLibrary(project: Project, run: Run, runs: Run[], sources: S
   );
   for (const source of included) put(`notes/${sourceNoteName(source)}`, sourceNote(source, run));
   const allRuns = runs.some(r => r.id === run.id) ? runs.map(r => (r.id === run.id ? run : r)) : [...runs, run];
+  if (run.deadlines?.length) {
+    put('deadlines.md', deadlinesMarkdown(run, sources));
+    const ics = deadlinesIcs(run, sources);
+    if (ics) put('deadlines.ics', ics);
+  }
   put('reading-brief.md', readingBrief(project, allRuns, sources));
   return written;
 }
