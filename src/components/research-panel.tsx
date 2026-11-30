@@ -1,12 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Ban, Globe2, Search, ShieldCheck, Telescope } from 'lucide-react';
+import { Ban, BookOpenText, Globe2, Search, ShieldCheck, Telescope } from 'lucide-react';
 import type { ResearchSummary, Source } from '@/lib/types';
 import { api, errorMessage } from './client';
 import { Badge } from './ui';
 
-type Status = { enabled: boolean; providerConfigured: boolean };
+type Status = { enabled: boolean; providerConfigured: boolean; providers?: { papers: boolean; news: boolean } };
 
 /** Autopilot setting: may the agent search for more evidence on its own? Off until the user turns it on. */
 export function ResearchSettings({ projectId, onChanged }: { projectId: string; onChanged: (message: string) => void }) {
@@ -40,7 +40,7 @@ export function ResearchSettings({ projectId, onChanged }: { projectId: string; 
           <div>
             <span className="eyebrow">Agent research</span>
             <h3>Look for more evidence <Badge tone={on ? 'green' : 'slate'} live={on}>{on ? 'On' : 'Off'}</Badge></h3>
-            <p>When a verdict is uncertain, the agent can decide to search akta.pro news, pick relevant results, add them as secondary sources and re-check your question — on its own, during any run.</p>
+            <p>When a verdict is uncertain, the agent can decide to search for scholarly papers (OpenAlex) or news (akta.pro), pick relevant results, add them as sources and re-check your question — on its own, during any run.</p>
           </div>
         </div>
         <div className="autopilot-actions">
@@ -54,13 +54,30 @@ export function ResearchSettings({ projectId, onChanged }: { projectId: string; 
         <div><strong>Strict limits</strong>At most 2 searches and 2 new sources per run, 10 sources per project. The kill switch stops it.</div>
         <div><strong>Private by design</strong>Queries are short keywords checked by code so they never copy your documents, and every request is logged.</div>
       </div>
-      {status && !status.providerConfigured && <p className="autopilot-error">Add <code>AKTA_API_KEY</code> to <code>.env.local</code> and restart to enable agent research.</p>}
+      {status && (
+        <div className="autopilot-meta">
+          <span><Badge tone="green">Papers · OpenAlex</Badge> free, no key needed</span>
+          <span><Badge tone={status.providers?.news ? 'green' : 'slate'}>News · akta.pro</Badge> {status.providers?.news ? 'configured' : <>add <code>AKTA_API_KEY</code> to enable</>}</span>
+        </div>
+      )}
       {error && <p className="autopilot-error" role="alert">{error}</p>}
     </section>
   );
 }
 
-const STATUS_TONE = { searched: 'green', blocked: 'red', failed: 'amber' } as const;
+/** Title of an agent-added source: a news snapshot's Title line, or an OpenAlex record's heading. */
+function titleOf(source: Source) {
+  const lines = source.text.split('\n');
+  return lines.find(line => line.startsWith('Title: '))?.slice(7) ?? lines[0]?.replace(/^# OpenAlex record: /, '') ?? source.name;
+}
+
+/** "Venue, Year" for an OpenAlex record, skipping fields that were not reported. */
+function paperMeta(source: Source) {
+  const field = (name: string) => source.text.split('\n').find(line => line.startsWith(`${name}: `))?.slice(name.length + 2);
+  return [field('Venue'), field('Year')].filter(value => value && value !== 'Not reported').join(', ');
+}
+
+const STATUS_TONE ={ searched: 'green', blocked: 'red', failed: 'amber' } as const;
 
 /** Results card: what the agent searched for during this run, and which sources it added. */
 export function ResearchCard({ research, sources, onView }: { research?: ResearchSummary; sources: Source[]; onView: (source: Source) => void }) {
@@ -77,7 +94,7 @@ export function ResearchCard({ research, sources, onView }: { research?: Researc
         <ul className="change-list">
           {research.searches.map((search, i) => (
             <li key={i} className="change">
-              <span className="change-kind">{search.status === 'blocked' ? <><Ban size={12} /> Blocked</> : <><Search size={12} /> Search</>}</span>
+              <span className="change-kind">{search.status === 'blocked' ? <><Ban size={12} /> Blocked</> : search.tool === 'search_papers' ? <><BookOpenText size={12} /> Papers</> : <><Globe2 size={12} /> News</>}</span>
               <span>&ldquo;{search.query}&rdquo;{search.gap && <small style={{ display: 'block', color: 'var(--muted)' }}>for: {search.gap}</small>}</span>
               <span className="change-labels"><Badge tone={STATUS_TONE[search.status]}>{search.status === 'searched' ? `${search.results} result${search.results === 1 ? '' : 's'}` : search.status}</Badge></span>
               {search.reason && <small>{search.reason}</small>}
@@ -89,13 +106,18 @@ export function ResearchCard({ research, sources, onView }: { research?: Researc
         <div className="quotes">
           {added.map(source => (
             <button key={source.id} className="quote-btn" onClick={() => onView(source)}>
-              <div className="quote-meta"><span><Globe2 size={13} /> Added by the agent · news summary</span><span>View</span></div>
-              <blockquote>{source.text.split('\n').find(line => line.startsWith('Title: '))?.slice(7) ?? source.name}</blockquote>
+              <div className="quote-meta">
+                {source.name.startsWith('openalex-')
+                  ? <span><BookOpenText size={13} /> Added by the agent · paper abstract{paperMeta(source) && ` · ${paperMeta(source)}`}</span>
+                  : <span><Globe2 size={13} /> Added by the agent · news summary</span>}
+                <span>View</span>
+              </div>
+              <blockquote>{titleOf(source)}</blockquote>
             </button>
           ))}
         </div>
       )}
-      <p className="privacy-note"><ShieldCheck size={15} /> Provider summaries are secondary accounts; the original articles were not fetched.</p>
+      <p className="privacy-note"><ShieldCheck size={15} /> Only abstracts and provider summaries were read; full papers, DOIs and article links were not fetched.</p>
     </section>
   );
 }
