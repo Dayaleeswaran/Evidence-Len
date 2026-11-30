@@ -51,3 +51,12 @@ test('new project dialog offers example questions and closes with Escape', async
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
 });
+test('the Library tab explains that nothing is filed before the first analysis', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New project', exact: true }).click();
+  await page.getByLabel('Project title').fill('Library check');
+  await page.getByLabel('Research question or claim').fill('What does the library show before any run?');
+  await page.getByRole('button', { name: 'Create research project' }).click();
+  await page.getByRole('tab', { name: 'Library' }).click();
+  await expect(page.getByText('Nothing filed yet')).toBeVisible();
+});
