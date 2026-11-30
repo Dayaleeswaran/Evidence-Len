@@ -8,7 +8,7 @@ export type Evidence = { id: string; sourceId: string; chunkId: string; claim: s
 export type Assessment = { id: string; claim: string; label: Label; rationale: string; evidenceIds: string[]; limitations: string[]; previousId?: string };
 export type Sentence = { text: string; evidenceIds: string[] };
 export type TraceEvent = { id: number; runId: string; time: string; stage: string; event: string; details: unknown };
-export type Run = { id: string; projectId: string; status: 'running' | 'complete' | 'partial' | 'failed' | 'cancelled'; stage: string; mode: 'live' | 'demo'; model: string; promptVersion: string; createdAt: string; finishedAt?: string; sourceIds: string[]; evidence: Evidence[]; assessments: Assessment[]; answer: Sentence[]; coverage: string; error?: string; tokens: number; trigger?: RunTrigger; diff?: RunDiff; outputs?: string[]; research?: ResearchSummary };
+export type Run = { id: string; projectId: string; status: 'running' | 'complete' | 'partial' | 'failed' | 'cancelled'; stage: string; mode: 'live' | 'demo'; model: string; promptVersion: string; createdAt: string; finishedAt?: string; sourceIds: string[]; evidence: Evidence[]; assessments: Assessment[]; answer: Sentence[]; coverage: string; error?: string; tokens: number; trigger?: RunTrigger; diff?: RunDiff; outputs?: string[]; research?: ResearchSummary; deadlines?: Deadline[]; deadlineGroups?: DeadlineGroup[] };
 export type Workspace = { project: Project; sources: Source[]; runs: Run[] };
 export type NewsItem = { id: string; title: string; url: string; publisher: string; published: string; summary: string };
 
@@ -79,4 +79,34 @@ export type ResearchSummary = {
   searches: ResearchSearch[];
   /** Sources the agent added to the project in this run. */
   importedSourceIds: string[];
+};
+
+/** A date or deadline stated in a source, with its exact quotation. The date is never inferred or corrected. */
+export type Deadline = {
+  id: string;
+  sourceId: string;
+  chunkId: string;
+  excerpt: string;
+  start: number;
+  end: number;
+  line: number;
+  matchMethod: 'exact' | 'whitespace-mapped';
+  /** What is due, e.g. "literature review essay". */
+  subject: string;
+  /** Who stated it, if the source says (speaker, slide, document). */
+  statedBy: string | null;
+  /** YYYY-MM-DD, only when the model's reading is a real calendar date. */
+  date: string | null;
+  /** HH:MM (24h), only when stated and valid. */
+  time: string | null;
+  /** Why the stated date could not be accepted, e.g. an impossible date. */
+  dateIssue?: string;
+};
+
+/** Statements about the same item. A conflict means different dates were stated and none is chosen. */
+export type DeadlineGroup = {
+  subject: string;
+  deadlineIds: string[];
+  dates: string[];
+  status: 'single' | 'agreed' | 'conflict' | 'unclear';
 };

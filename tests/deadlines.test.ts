@@ -1,0 +1,70 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { groupDeadlines, isRealDate, validateDeadline } from '../src/lib/deadlines';
+import { ingest } from '../src/lib/ingestion';
+
+const transcript = [
+  '[00:02:10] DR_OKAFOR: Right, the literature review essay. That is due Friday the fourth of December, by noon.',
+  '[00:14:40] TA_LIN: Quick correction from me, the portal actually closes Monday the seventh of December, so aim for that.',
+  '[00:14:50] [slide 12 text read by caption system: "Essay deadline: Wednesday 9 December 2026, 17:00"]',
+  'Offsite: 30 February 2026.',
+].join('\n');
+const source = ingest('p', 'seminar.txt', new TextEncoder().encode(transcript));
+const chunk = source.chunks[0].id;
+const proposal = (subject: string, excerpt: string, isoDate: string | null, time: string | null = null, statedBy: string | null = null) => ({ subject, chunkId: chunk, excerpt, isoDate, time, statedBy });
+
+test('only real calendar dates are accepted', () => {
+  assert.equal(isRealDate('2026-12-04'), true);
+  assert.equal(isRealDate('2028-02-29'), true);
+  for (const bad of ['2026-02-30', '2026-11-31', '2026-13-01', '04/12/2026', '2026-12-4', '']) assert.equal(isRealDate(bad), false, bad);
+});
+
+test('a deadline keeps the exact stored quotation and its stated date', () => {
+  const d = validateDeadline(proposal('literature review essay', 'That is due Friday the fourth of December, by noon.', '2026-12-04', '12:00', 'DR_OKAFOR'), source);
+  assert.equal(d.excerpt, transcript.slice(d.start, d.end));
+  assert.equal(d.line, 1);
+  assert.equal(d.date, '2026-12-04');
+  assert.equal(d.time, '12:00');
+  assert.equal(d.statedBy, 'DR_OKAFOR');
+  assert.equal(d.dateIssue, undefined);
+});
+
+test('a fabricated quotation is rejected and an impossible date is flagged, never corrected', () => {
+  assert.throws(() => validateDeadline(proposal('essay', 'The essay is due on 1 January.', '2027-01-01'), source), /exact contiguous/);
+  const offsite = validateDeadline(proposal('offsite', 'Offsite: 30 February 2026.', '2026-02-30'), source);
+  assert.equal(offsite.date, null);
+  assert.match(offsite.dateIssue!, /not a real calendar date/);
+  const badTime = validateDeadline(proposal('essay', 'by noon', '2026-12-04', '25:61'), source);
+  assert.equal(badTime.time, null);
+});
+
+test('three different dates for the same essay form one conflict, and no date is chosen', () => {
+  const deadlines = [
+    validateDeadline(proposal('literature review essay', 'That is due Friday the fourth of December, by noon.', '2026-12-04', '12:00', 'DR_OKAFOR'), source),
+    validateDeadline(proposal('literature review essay submission', 'the portal actually closes Monday the seventh of December', '2026-12-07', null, 'TA_LIN'), source),
+    validateDeadline(proposal('essay deadline', 'Essay deadline: Wednesday 9 December 2026, 17:00', '2026-12-09', '17:00', 'slide 12'), source),
+    validateDeadline(proposal('offsite', 'Offsite: 30 February 2026.', '2026-02-30'), source),
+  ];
+  const groups = groupDeadlines(deadlines);
+  const essay = groups.find(g => g.deadlineIds.length === 3)!;
+  assert.equal(essay.status, 'conflict');
+  assert.deepEqual(essay.dates, ['2026-12-04 12:00', '2026-12-07', '2026-12-09 17:00']);
+  assert.equal(groups.find(g => g.subject === 'offsite')!.status, 'unclear');
+});
+
+test('the same date stated twice agrees, and a lone deadline is single', () => {
+  const a = validateDeadline(proposal('lab report', 'by noon', '2026-12-04', '12:00'), source);
+  const b = validateDeadline(proposal('lab report', 'Friday the fourth of December', '2026-12-04'), source);
+  const c = validateDeadline(proposal('reading quiz', 'Monday the seventh of December', '2026-12-07'), source);
+  const groups = groupDeadlines([a, b, c]);
+  assert.equal(groups.find(g => g.subject === 'lab report')!.status, 'agreed');
+  assert.equal(groups.find(g => g.subject === 'reading quiz')!.status, 'single');
+});
+
+test('item matching ignores generic deadline words but keeps different items apart', async () => {
+  const { sameItem } = await import('../src/lib/deadlines');
+  assert.equal(sameItem('essay deadline', 'literature review essay'), true);
+  assert.equal(sameItem('Literature review essay', 'literature review essay submission'), true);
+  assert.equal(sameItem('lab essay', 'history essay'), false);
+  assert.equal(sameItem('deadline', 'due date'), false);
+});
