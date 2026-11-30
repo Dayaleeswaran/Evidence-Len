@@ -7,6 +7,7 @@ import { ingest, MAX_TEXT } from '@/lib/ingestion';
 import { newRun, executeRun, cancelRun } from '@/lib/pipeline';
 import { createDemo } from '@/lib/demo';
 import { newsSnapshot, searchNews } from '@/lib/akta';
+import { researchStatus, setResearchEnabled } from '@/lib/research-settings';
 import { reportMarkdown } from '@/lib/export';
 import type { NewsItem } from '@/lib/types';
 export const runtime = 'nodejs';
@@ -52,6 +53,7 @@ async function handle(request: NextRequest) {
         const project = request.nextUrl.searchParams.get('project') || undefined;
         return NextResponse.json({ ...agentStatus(), events: agentEvents(project, 60) });
       }
+      if (resource === 'projects' && id && action === 'research') { workspace(id); return NextResponse.json(researchStatus(id)); }
       if (resource === 'projects' && id && action === 'watch') { workspace(id); return NextResponse.json(getWatch(id) ?? { projectId: id, enabled: false }); }
       if (resource === 'projects') return NextResponse.json(id ? workspace(id) : listProjects());
       if (resource === 'runs' && id) {
@@ -70,6 +72,10 @@ async function handle(request: NextRequest) {
       if (resource === 'projects' && id && action === 'watch') {
         const { enabled } = z.object({ enabled: z.boolean() }).parse(await jsonBody(request));
         return NextResponse.json(configureWatch(id, enabled));
+      }
+      if (resource === 'projects' && id && action === 'research') {
+        const { enabled } = z.object({ enabled: z.boolean() }).parse(await jsonBody(request));
+        return NextResponse.json(setResearchEnabled(id, enabled));
       }
       if (resource === 'projects' && id && action === 'scan') {
         const config = getWatch(id);
