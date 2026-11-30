@@ -146,9 +146,11 @@ export async function executeRun(id: string) {
     }
     if (!run.assessments.length) run.assessments = [{ id: randomUUID(), claim: project.question, label: 'Insufficient evidence', rationale: 'No complete, validated assessment could be produced. Inspect source coverage and run activity.', limitations: ['Absence of a validated result is not evidence against the claim.'], evidenceIds: [] }];
     signal.throwIfAborted();
-    const included = workspace(run.projectId).sources.filter(s => run.sourceIds.includes(s.id));
-    run.coverage = `${included.length - counts.failedSources} of ${allSources.length} sources processed successfully; ${included.reduce((n, s) => n + s.chunks.length, 0)} chunks supplied across attempted extraction calls. ${counts.failedSources} extraction failures. ${allSources.filter(s => s.status === 'error').length} unusable sources excluded. ${counts.rejected} validation rejection(s), including initial repair attempts. ${included.some(s => s.status === 'partial') ? 'Some source records were recovered only partially.' : ''} Only uploaded/provider-snapshot material was assessed; citation provenance checks do not verify semantic correctness.`;
-    run.status = counts.failedSources || counts.rejected || allSources.some(s => s.status !== 'ready') || !run.answer.length ? 'partial' : 'complete';
+    // Count against the project's current sources: the agent may have added some during this run.
+    const projectSources = workspace(run.projectId).sources;
+    const included = projectSources.filter(s => run.sourceIds.includes(s.id));
+    run.coverage = `${included.length - counts.failedSources} of ${projectSources.length} sources processed successfully; ${included.reduce((n, s) => n + s.chunks.length, 0)} chunks supplied across attempted extraction calls. ${counts.failedSources} extraction failures. ${projectSources.filter(s => s.status === 'error').length} unusable sources excluded. ${counts.rejected} validation rejection(s), including initial repair attempts. ${included.some(s => s.status === 'partial') ? 'Some source records were recovered only partially.' : ''} ${run.research?.importedSourceIds.length ? `${run.research.importedSourceIds.length} source(s) were added by the agent's own search (provider summaries, not primary research). ` : ''}Only uploaded/provider-snapshot material was assessed; citation provenance checks do not verify semantic correctness.`;
+    run.status = counts.failedSources || counts.rejected || projectSources.some(s => s.status !== 'ready') || !run.answer.length ? 'partial' : 'complete';
     run.stage = run.status === 'complete' ? 'Complete' : 'Completed with limitations';
     run.finishedAt = new Date().toISOString();
     run.tokens = totalTokens(id);

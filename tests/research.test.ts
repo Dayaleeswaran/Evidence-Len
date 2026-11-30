@@ -144,3 +144,11 @@ test('the kill switch during research cancels the run before anything is importe
   assert.equal(getRun(run.id).status, 'cancelled');
   assert.equal(workspace(p.id).sources.length, 1);
 });
+test('coverage counts sources the agent added during the run', async () => {
+  const p = project('Coverage count', true);
+  mock({ plan: { decision: 'search', reason: 'r', queries: [{ query: 'later start trial results', gap: 'g' }] }, select: () => ({ imports: [{ resultId: '101', reason: 'r' }] }) });
+  const run = newRun(p.id); await executeRun(run.id);
+  const coverage = getRun(run.id).coverage;
+  assert.match(coverage, /^2 of 2 sources processed successfully/);
+  assert.match(coverage, /1 source\(s\) were added by the agent's own search/);
+});
