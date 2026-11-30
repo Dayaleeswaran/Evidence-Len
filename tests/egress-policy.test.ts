@@ -17,6 +17,8 @@ test('only the fixed HTTPS host for each destination is allowed', () => {
   ];
   for (const url of blocked) assert.equal(inspectEgress({ destination: 'gemini', url }).allowed, false, url);
   assert.equal(inspectEgress({ destination: 'akta', url: gemini }).allowed, false, 'hosts are not interchangeable');
+  assert.equal(inspectEgress({ destination: 'openalex', url: 'https://api.openalex.org/works?search=sleep' }).allowed, true);
+  assert.equal(inspectEgress({ destination: 'openalex', url: 'https://openalex.org.evil.example/works' }).allowed, false);
 });
 
 test('configured keys and common secret formats never leave in a URL or body', () => {
