@@ -80,6 +80,15 @@ flowchart LR
     class K red;
 ```
 
+### Deadlines you can trust
+
+Lecturers, TAs and slides do not always agree. EvidenceLens records every stated deadline with its quote and speaker, and never chooses between conflicting ones:
+
+> **Literature review essay: Conflict, not resolved**
+> 4 December (year not stated), lecturer · 7 December (year not stated), TA · Wed 9 Dec 2026, 17:00, slide 12
+
+Code checks every quote against the source and rejects impossible dates such as 30 February. When a quote names a weekday, the date must fall on that weekday. Statements are compared by the day written in the quote even when no year is given. Conflicting and incomplete items never reach the calendar file. A [live Trap Pack run](tests/trap-pack/watch-run-deadlines/RESULTS.md) shows the two bugs this caught on the way.
+
 ### One unattended run, end to end
 
 1. You copy `study-b-trial.md` into `watch/school-start-times-1a2b3c4d/`.
@@ -111,6 +120,7 @@ Consider a claim such as **“Later school start times improve academic achievem
 | **Source inspector** | Clickable citations that reveal the original stored passage in context. |
 | **Grounded research brief** | A concise synthesis linked to validated evidence records, with coverage disclosed. |
 | **Egress guard and ledger** | Every outbound request is checked in code (fixed hosts, no secrets, no canary that is not part of the analysed source) and recorded. Run activity lists each run's requests and any blocks. |
+| **Deadline tracking** | Every deadline or scheduled event in your sources is kept with its exact quote and who stated it. Impossible dates are flagged, never corrected. When people give different dates for the same item, it is shown as an unresolved **conflict**. Only unambiguous deadlines go into a downloadable calendar file (`.ics`). |
 | **Integrity notices** | Visible malformed records, duplicate reference IDs, future dates, and suspicious source content. |
 | **Guided workspace** | A three-step guide, Results / Sources / Autopilot / Activity tabs, a slide-over source viewer, plain-language verdict explanations, and toast messages. |
 | **Run activity and cancellation** | Stage progress bar, step-by-step event log, token usage, outbound requests, and a Stop run control. |
@@ -297,12 +307,13 @@ The app runs on loopback and uses a single local workspace. It has no public-use
 
 ## Verification and reliability
 
-**Recorded development checks:** 58 passing unit/adapter/pipeline/agent/egress/research tests, 7 passing browser tests, plus successful lint, TypeScript, and production build checks. The same checks, including the browser tests, run on GitHub Actions for every pull request and every push to `main` ([CI workflow](.github/workflows/ci.yml)). They show the code works, not that the model's judgements are correct.
+**Recorded development checks:** 76 passing unit/adapter/pipeline/agent/egress/research/deadline tests, 7 passing browser tests, plus successful lint, TypeScript, and production build checks. The same checks, including the browser tests, run on GitHub Actions for every pull request and every push to `main` ([CI workflow](.github/workflows/ci.yml)). A fresh `git clone` on Windows, following this README with only a Gemini key, reached a finished analysis in about 2½ minutes, including `npm ci`. They show the code works, not that the model's judgements are correct.
 
 Live evaluation exercised the four supplied Research & Study inputs and two synthetic controls. The records include provider failures, quotation-validation failures, semantic errors, fixes, and reruns. A completed workflow is not automatically a correct assessment.
 
 | Evaluation material | What to inspect |
 | --- | --- |
+| [Trap Pack with deadline tracking](tests/trap-pack/watch-run-deadlines/RESULTS.md) | Three unattended runs of the four research files. The seminar's three conflicting essay deadlines go from wrongly *Agreed*, to *Unclear*, to a correctly flagged *Conflict*, with a canary audit. |
 | [Agent research with papers](tests/live-evaluation/research-openalex/RESULTS.md) | Live, unattended: a first attempt whose design-heavy query found nothing relevant, the query fix, and a second attempt that added a causal study and a review. |
 | [Agent research](tests/live-evaluation/research/RESULTS.md) | A live, unattended run where the agent decided to search, filtered noisy results, added one relevant lead, and kept the verdict honest. |
 | [Trap Pack via watch folder](tests/trap-pack/watch-run/RESULTS.md) | Unattended trap runs with the egress guard on, including the leak path it caught, the fix and re-run, and a [canary audit](tests/trap-pack/watch-run/CANARY-SCAN.md). |
@@ -372,6 +383,8 @@ src/lib/library.ts        Markdown research library writer
 src/lib/research.ts       Agent research: decide, search, choose, import
 src/lib/research-policy.ts  Code-enforced rules for agent-written queries
 src/lib/openalex.ts       OpenAlex paper search and abstract-only sources
+src/lib/deadlines.ts      Deadline validation, weekday check, conflict grouping
+src/lib/calendar.ts       deadlines.md and the conflict-free .ics calendar file
 src/components/autopilot.tsx  Autopilot panel and What changed card
 tests/                    Automated checks and evaluation records
 docs/                     Architecture references, verification, and demo guide
