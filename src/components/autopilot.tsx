@@ -1,10 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, Bot, Copy, FolderInput, GitCompareArrows, LibraryBig, OctagonX, Play, RefreshCw } from 'lucide-react';
-import type { AgentEvent, ClaimChange, Run, WatchConfig } from '@/lib/types';
+import { Bot, Copy, FolderInput, OctagonX, Play, RefreshCw } from 'lucide-react';
+import type { AgentEvent, WatchConfig } from '@/lib/types';
+import { api, errorMessage } from './client';
+import { Badge } from './ui';
 
-type AgentStatus = {
+export type AgentStatus = {
   running: boolean;
   paused: boolean;
   lastScan: string | null;
@@ -15,14 +17,39 @@ type AgentStatus = {
   events: AgentEvent[];
 };
 
-async function call<T>(path: string, body?: unknown): Promise<T> {
-  const init: RequestInit = body === undefined
-    ? { cache: 'no-store' }
-    : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
-  const response = await fetch(`/api/${path}`, init);
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || 'Request failed');
-  return data;
+/**
+ * Polls the agent's status (and the project's watch settings) every few seconds. When the agent
+ * records something new, `onActivity` fires so the workspace can follow runs it started on its own.
+ */
+export function useAgent(projectId: string | undefined, onActivity: () => void) {
+  const [status, setStatus] = useState<AgentStatus | null>(null);
+  const [watch, setWatch] = useState<Partial<WatchConfig>>({ enabled: false });
+  const lastEventId = useRef<number | null>(null);
+  const activity = useRef(onActivity);
+  useEffect(() => { activity.current = onActivity; }, [onActivity]);
+
+  const reload = useCallback(async () => {
+    const [agent, config] = await Promise.all([
+      api<AgentStatus>(projectId ? `agent?project=${projectId}` : 'agent'),
+      projectId ? api<Partial<WatchConfig>>(`projects/${projectId}/watch`) : Promise.resolve({ enabled: false }),
+    ]);
+    setStatus(agent);
+    setWatch(config);
+    const newest = agent.events[0]?.id ?? 0;
+    if (lastEventId.current !== null && newest !== lastEventId.current) activity.current();
+    lastEventId.current = newest;
+  }, [projectId]);
+
+  useEffect(() => {
+    lastEventId.current = null;
+    let live = true;
+    const tick = () => { reload().catch(() => { if (live) setStatus(s => s); }); };
+    tick();
+    const timer = setInterval(tick, 3000);
+    return () => { live = false; clearInterval(timer); };
+  }, [reload]);
+
+  return { status, watch, reload };
 }
 
 const EVENT_TEXT: Record<string, string> = {
@@ -38,6 +65,8 @@ const EVENT_TEXT: Record<string, string> = {
   run_crashed: 'Run crashed',
   scan_failed: 'Scan failed',
 };
+const BAD = new Set(['file_rejected', 'run_skipped', 'agent_paused', 'run_crashed', 'scan_failed']);
+const GOOD = new Set(['source_filed', 'run_started', 'agent_resumed', 'watch_enabled']);
 
 function describe(event: AgentEvent) {
   const details = (event.details ?? {}) as { file?: string; reason?: string; cancelledRuns?: string[]; runId?: string; trigger?: { files?: string[] } };
@@ -48,158 +77,100 @@ function describe(event: AgentEvent) {
   return '';
 }
 
-/**
- * The autonomous side of a project: whether its inbox is watched, the kill switch, and a live feed
- * of the agent's own decisions. It polls the server, so runs the agent starts appear without a click.
- */
-export function AutopilotPanel({ projectId, onAgentActivity }: { projectId: string; onAgentActivity: () => void }) {
-  const [status, setStatus] = useState<AgentStatus | null>(null);
-  const [watch, setWatch] = useState<Partial<WatchConfig>>({ enabled: false });
-  const [error, setError] = useState('');
+export function AutopilotPanel({ projectId, status, watch, reload, onChanged }: {
+  projectId: string;
+  status: AgentStatus | null;
+  watch: Partial<WatchConfig>;
+  reload: () => Promise<void>;
+  onChanged: () => void;
+}) {
   const [busy, setBusy] = useState(false);
-  const lastEventId = useRef<number | null>(null);
-
-  const load = useCallback(async () => {
-    const [agent, config] = await Promise.all([call<AgentStatus>(`agent?project=${projectId}`), call<Partial<WatchConfig>>(`projects/${projectId}/watch`)]);
-    setStatus(agent);
-    setWatch(config);
-    const newest = agent.events[0]?.id ?? 0;
-    if (lastEventId.current !== null && newest !== lastEventId.current) onAgentActivity();
-    lastEventId.current = newest;
-  }, [projectId, onAgentActivity]);
-
-  useEffect(() => {
-    lastEventId.current = null;
-    let live = true;
-    const tick = () => load().catch(e => { if (live) setError(e.message); });
-    void tick();
-    const timer = setInterval(tick, 3000);
-    return () => { live = false; clearInterval(timer); };
-  }, [load]);
+  const [error, setError] = useState('');
+  const [copied, setCopied] = useState(false);
 
   async function act(task: () => Promise<unknown>) {
     setBusy(true);
     setError('');
     try {
       await task();
-      await load();
-      onAgentActivity();
+      await reload();
+      onChanged();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Request failed');
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
   }
 
   const state = !status ? 'Connecting' : status.paused ? 'Paused' : watch.enabled ? 'Watching' : 'Off';
-  const tone = state === 'Watching' ? 'green' : state === 'Paused' ? 'red' : 'gray';
+  const tone = state === 'Watching' ? 'green' : state === 'Paused' ? 'red' : 'slate';
 
   return (
-    <section className="autopilot panel" aria-label="Autonomous agent">
-      <div className="autopilot-head">
-        <div className="autopilot-title">
-          <span className="autopilot-icon"><Bot size={19} /></span>
-          <div>
-            <span className="section-label">AUTOPILOT</span>
-            <h3>Watch folder agent <span className={`pill ${tone}`}><span className={`pulse ${tone}`} />{state}</span></h3>
-            <p className="muted">Drop new sources into the folder. The agent files them, re-assesses the question, and updates your library — no clicks needed.</p>
+    <div className="results-grid">
+      <section className="card card-pad autopilot" aria-label="Autonomous agent">
+        <div className="autopilot-head">
+          <div className="autopilot-title">
+            <span className="autopilot-icon"><Bot size={22} /></span>
+            <div>
+              <span className="eyebrow">Autopilot</span>
+              <h3>Watch folder agent <Badge tone={tone} live={state === 'Watching'}>{state}</Badge></h3>
+              <p>Save files into this project&apos;s folder and the agent does the rest: it adds them as sources, re-checks your question, and tells you which verdicts changed. Nobody needs to be at the keyboard.</p>
+            </div>
+          </div>
+          <div className="autopilot-actions">
+            <button className={`btn ${watch.enabled ? 'secondary' : 'primary'}`} disabled={busy} onClick={() => void act(() => api(`projects/${projectId}/watch`, { enabled: !watch.enabled }))}>
+              <FolderInput size={16} /> {watch.enabled ? 'Stop watching' : 'Watch a folder'}
+            </button>
+            {watch.enabled && (
+              <button className="btn secondary" disabled={busy || status?.paused} onClick={() => void act(() => api(`projects/${projectId}/scan`, {}))}>
+                <RefreshCw size={16} /> Check now
+              </button>
+            )}
+            {status?.paused ? (
+              <button className="btn primary" disabled={busy} onClick={() => void act(() => api('agent/resume', {}))}><Play size={16} /> Resume agent</button>
+            ) : (
+              <button className="btn danger" disabled={busy} onClick={() => void act(() => api('agent/pause', {}))} title="Pauses all automatic work and cancels every active run"><OctagonX size={16} /> Kill switch</button>
+            )}
           </div>
         </div>
-        <div className="autopilot-actions">
-          <button className="button secondary small" disabled={busy} onClick={() => void act(() => call(`projects/${projectId}/watch`, { enabled: !watch.enabled }))}>
-            <FolderInput size={14} /> {watch.enabled ? 'Stop watching' : 'Watch a folder'}
-          </button>
-          {watch.enabled && (
-            <button className="button secondary small" disabled={busy || status?.paused} onClick={() => void act(() => call(`projects/${projectId}/scan`, {}))}>
-              <RefreshCw size={14} /> Check now
+
+        {watch.enabled && watch.folder ? (
+          <div className="watch-path">
+            <FolderInput size={16} color="var(--cyan)" />
+            <code>{watch.folder}</code>
+            <button className="btn ghost sm" onClick={() => { void navigator.clipboard?.writeText(watch.folder!); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>
+              <Copy size={14} /> {copied ? 'Copied' : 'Copy path'}
             </button>
-          )}
-          {status?.paused ? (
-            <button className="button primary small" disabled={busy} onClick={() => void act(() => call('agent/resume', {}))}>
-              <Play size={14} /> Resume agent
-            </button>
-          ) : (
-            <button className="button danger kill" disabled={busy} onClick={() => void act(() => call('agent/pause', {}))} title="Pauses all autonomous work and cancels every active run">
-              <OctagonX size={14} /> Kill switch
-            </button>
-          )}
+          </div>
+        ) : (
+          <div className="how-autopilot">
+            <div><strong>1 · Turn it on</strong>The app creates a folder just for this project.</div>
+            <div><strong>2 · Drop files in</strong>Save .txt, .md, .html or .json files there, by hand or from another app.</div>
+            <div><strong>3 · Get updates</strong>New verdicts and notes appear here and in your research library.</div>
+          </div>
+        )}
+
+        <div className="autopilot-meta">
+          <span>Checks every {Math.round((status?.pollMs ?? 4000) / 1000)} s</span>
+          <span>At most {status?.autoRunsPerHour ?? '–'} automatic runs per hour</span>
+          <span>Last check {status?.lastScan ? new Date(status.lastScan).toLocaleTimeString() : '—'}</span>
         </div>
-      </div>
+        {error && <p className="autopilot-error" role="alert">{error}</p>}
+      </section>
 
-      {watch.enabled && watch.folder && (
-        <div className="watch-path">
-          <code>{watch.folder}</code>
-          <button aria-label="Copy folder path" onClick={() => void navigator.clipboard?.writeText(watch.folder!)}><Copy size={13} /></button>
-        </div>
-      )}
-
-      <div className="autopilot-meta">
-        <span>Checks every {Math.round((status?.pollMs ?? 4000) / 1000)}s</span>
-        <span>Max {status?.autoRunsPerHour ?? '–'} unattended runs/hour</span>
-        <span>Last check {status?.lastScan ? new Date(status.lastScan).toLocaleTimeString() : '—'}</span>
-        <span>TXT · MD · HTML · JSON only</span>
-      </div>
-
-      {error && <p className="autopilot-error" role="alert">{error}</p>}
-
-      <ol className="agent-feed" aria-label="Agent decisions">
-        {(status?.events ?? []).slice(0, 6).map(event => (
-          <li key={event.id} className={`feed-${event.event}`}>
-            <time>{new Date(event.time).toLocaleTimeString()}</time>
-            <strong>{EVENT_TEXT[event.event] ?? event.event.replaceAll('_', ' ')}</strong>
-            <span>{describe(event)}</span>
-          </li>
-        ))}
-        {status && !status.events.length && <li className="muted">No agent activity yet.</li>}
-      </ol>
-    </section>
-  );
-}
-
-function labelTone(label: string) {
-  return label === 'Supported' ? 'green' : label === 'Partially supported' ? 'amber' : label === 'Contradicted' ? 'red' : label === 'Mixed evidence' ? 'purple' : 'gray';
-}
-
-const CHANGE_LABEL: Record<ClaimChange['kind'], string> = { changed: 'Verdict changed', new: 'New claim', dropped: 'No longer assessed', unchanged: 'Unchanged' };
-
-/** "What changed" for one run: the trigger, each verdict that moved, and the library files the agent wrote. */
-export function ChangesCard({ run }: { run: Run }) {
-  if (!run.diff && !run.trigger) return null;
-  const trigger = run.trigger ?? { kind: 'manual' as const };
-  const moved = run.diff?.changes.filter(c => c.kind !== 'unchanged') ?? [];
-  const unchanged = (run.diff?.changes.length ?? 0) - moved.length;
-  return (
-    <section className="changes-card">
-      <div className="changes-head">
-        <span><GitCompareArrows size={15} /> WHAT CHANGED</span>
-        <span className="pill gray">
-          {trigger.kind === 'watch-folder' ? `Triggered by watch folder: ${trigger.files?.join(', ')}` : trigger.kind === 'news-monitor' ? `Triggered by news monitor: ${trigger.detail}` : 'Manual run'}
-        </span>
-      </div>
-      <p className="changes-summary">{run.diff?.summary ?? 'No comparison recorded for this run.'}</p>
-      {moved.length > 0 && (
-        <ul className="change-list">
-          {moved.map((change, i) => (
-            <li key={i} className={`change ${change.kind}`}>
-              <span className="change-kind">{CHANGE_LABEL[change.kind]}</span>
-              <span className="change-claim">{change.claim}</span>
-              <span className="change-labels">
-                {change.from && <span className="pill gray">{change.from}</span>}
-                {change.from && change.to && <ArrowRight size={12} />}
-                {change.to && <span className={`pill ${labelTone(change.to)}`}>{change.to}</span>}
-              </span>
-              {change.addedEvidenceIds.length > 0 && <small>{change.addedEvidenceIds.length} passage(s) from newly added sources</small>}
+      <section className="card card-pad">
+        <div className="card-head"><h3>What the agent did</h3><span className="muted" style={{ fontSize: 13 }}>Newest first</span></div>
+        <ol className="agent-feed" aria-label="Agent decisions">
+          {(status?.events ?? []).slice(0, 12).map(event => (
+            <li key={event.id} className={BAD.has(event.event) ? 'bad' : GOOD.has(event.event) ? 'good' : ''}>
+              <time>{new Date(event.time).toLocaleTimeString()}</time>
+              <strong>{EVENT_TEXT[event.event] ?? event.event.replaceAll('_', ' ')}</strong>
+              <span>{describe(event)}</span>
             </li>
           ))}
-        </ul>
-      )}
-      {unchanged > 0 && <p className="muted">{unchanged} verdict(s) unchanged.</p>}
-      {run.outputs && run.outputs.length > 0 && (
-        <details className="library-files">
-          <summary><LibraryBig size={14} /> Filed to your research library ({run.outputs.length} files)</summary>
-          <ul>{run.outputs.map(file => <li key={file}><code>library/{file}</code></li>)}</ul>
-        </details>
-      )}
-    </section>
+          {status && !status.events.length && <li><span>No agent activity yet.</span></li>}
+        </ol>
+      </section>
+    </div>
   );
 }
