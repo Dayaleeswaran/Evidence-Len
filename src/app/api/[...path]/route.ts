@@ -8,6 +8,7 @@ import { newRun, executeRun, cancelRun } from '@/lib/pipeline';
 import { createDemo } from '@/lib/demo';
 import { newsSnapshot, searchNews } from '@/lib/akta';
 import { researchStatus, setResearchEnabled } from '@/lib/research-settings';
+import { libraryFolder, listLibrary, readLibraryFile } from '@/lib/library-files';
 import { reportMarkdown } from '@/lib/export';
 import { deadlinesIcs } from '@/lib/calendar';
 import type { NewsItem } from '@/lib/types';
@@ -53,6 +54,18 @@ async function handle(request: NextRequest) {
       if (resource === 'agent') {
         const project = request.nextUrl.searchParams.get('project') || undefined;
         return NextResponse.json({ ...agentStatus(), events: agentEvents(project, 60) });
+      }
+      if (resource === 'projects' && id && action === 'library') {
+        const { project } = workspace(id);
+        const file = request.nextUrl.searchParams.get('file');
+        if (!file) return NextResponse.json({ folder: libraryFolder(project).display, files: listLibrary(project) });
+        const { text, file: entry } = readLibraryFile(project, file);
+        if (request.nextUrl.searchParams.get('download')) {
+          const type = entry.kind === 'calendar' ? 'text/calendar' : 'text/markdown';
+          const name = entry.path.split('/').pop()!.replace(/[^\w.-]/g, '_');
+          return new NextResponse(text, { headers: { 'Content-Type': `${type}; charset=utf-8`, 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' } });
+        }
+        return NextResponse.json({ file: entry, text });
       }
       if (resource === 'projects' && id && action === 'research') { workspace(id); return NextResponse.json(researchStatus(id)); }
       if (resource === 'projects' && id && action === 'watch') { workspace(id); return NextResponse.json(getWatch(id) ?? { projectId: id, enabled: false }); }
