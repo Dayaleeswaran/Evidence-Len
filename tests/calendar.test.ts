@@ -45,3 +45,11 @@ test('the Markdown lists every statement, marks the conflict, and quotes each so
   assert.match(md, /## quiz\n\n\*\*No valid date could be read\*\*/);
   assert.match(md, /invalid date \("2026-02-30" is not a real calendar date/);
 });
+
+test('the report export includes the deadlines section with the conflict', async () => {
+  const { reportMarkdown } = await import('../src/lib/export');
+  const md = reportMarkdown(run(), [source], 'When is everything due?');
+  assert.match(md, /\n## Deadlines\n/);
+  assert.match(md, /\n### essay\n\n\*\*CONFLICT/);
+  assert.ok(md.indexOf('## Deadlines') < md.indexOf('## Sources'));
+});
