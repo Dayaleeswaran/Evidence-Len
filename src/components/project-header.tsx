@@ -4,7 +4,7 @@ import { Check, FlaskConical, LoaderCircle, Sparkles, Square, Upload, AlertTrian
 import type { Run, Workspace } from '@/lib/types';
 import { relativeTime } from './client';
 
-export type TabId = 'results' | 'sources' | 'autopilot' | 'activity';
+export type TabId = 'results' | 'sources' | 'library' | 'autopilot' | 'activity';
 
 /** Rough progress from the pipeline's stage text, so a long analysis never looks frozen. */
 function progress(stage: string) {
