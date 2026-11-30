@@ -1,14 +1,23 @@
 # Three-minute demonstration
 
-The video must show one full unattended run, from trigger to result, with no one at the keyboard during the run. In EvidenceLens the trigger is a file landing in a watched folder, so the run itself needs no clicks.
+The brief requires one full unattended run, from trigger to result, with nobody at the keyboard during the run. In EvidenceLens the trigger is a file landing in a project's watch folder, so the runs below need no clicks.
 
-**Before recording:** configure `GEMINI_API_KEY`, start the app, create a project ("Do later school start times improve academic achievement?"), open the **Autopilot** tab, select **Watch a folder**, and let one invented source (for example `study-a-pilot.md` from `scripts/evaluate-autonomy.mjs`) produce the first verdict. Put the app and a file-explorer window showing the watch folder side by side. Keep a second invented source (`study-b-trial.md`) on the desktop. Record the shipped version; do not substitute the synthetic "Try a demo" mode for the live run.
+**Before recording:**
+1. Restart `npm run dev` so the agent loop runs the shipped code.
+2. Create a fresh project: *Do later school start times improve academic achievement?*
+3. On the **Autopilot** tab, select **Watch a folder** and **Let the agent search**. Copy the folder path and open it in File Explorer.
+4. Have three demo files ready (all invented, except the organizers' trap file): a weak pilot study, `12-seminar-recording.txt` from the Trap Pack, and a short teacher survey.
+5. Do one rehearsal in a separate project to measure real latency. Don't use the synthetic "Try a demo" mode for the live run.
 
-1. **0:00–0:20 · Problem.** Summaries hide weak or conflicting evidence, and research questions change as new papers arrive. Show the current verdict: *Insufficient evidence*.
-2. **0:20–1:20 · Unattended run.** Drag `study-b-trial.md` into the watch folder, then take your hands off the keyboard. The Autopilot tab shows *New source filed*, then *Re-assessment started*. The progress card moves through the stages and the file moves to `processed/`. Use the real latency and don't speed it up.
-3. **1:20–1:50 · Result.** The **What changed** card shows the verdict moving (*Insufficient → Mixed evidence*) and how many passages came from the new source. Open a citation: the highlighted quote is an exact stored span. Say that provenance is verified in code, while the label is a model appraisal.
-4. **1:50–2:10 · Library.** Open `library/<project>/reading-brief.md` in an editor and show current verdicts plus a change log written by the agent.
-5. **2:10–2:40 · Kill switch.** Drop a third file. While the run is active, press **Kill switch**. The run shows *Cancelled*, and the **Activity** tab shows `model_request` followed by `cancelled` with no response. Drop a fourth file: it stays in the inbox while paused.
-6. **2:40–3:00 · Reliability.** Show the Trap Pack results table and the autonomy evaluation (`tests/live-evaluation/autonomy/RESULTS.md`). State one limitation honestly: the verdict label is not deterministically verified.
+| Time | On screen | Say |
+| --- | --- | --- |
+| 0:00–0:15 | Empty project | "Research summaries sound confident even when evidence is weak. EvidenceLens is an agent that watches your sources, checks every quote, and keeps notes and deadlines honest, without you at the keyboard." |
+| 0:15–0:25 | Drag the weak pilot into the watch folder, then hands off | "I saved a weak pilot study into my project folder. From here the agent works alone." |
+| 0:25–1:05 | Autopilot feed, progress bar, *Looking for more evidence* | "It filed the source and found the evidence insufficient. So it decided to search scholarly papers on OpenAlex. Code checks the queries so they can't copy my documents, and every request passes an egress guard." |
+| 1:05–1:30 | Results: research card, What changed; click a citation | "It added real studies as abstract-only sources and re-assessed, and the verdict changed with the reason shown. Every quote is an exact source span. The label is still the model's judgement, and it says only abstracts were read." |
+| 1:30–1:55 | Drag the seminar transcript in, hands off; Deadlines card | "This is the organizers' trap file. A lecturer, a TA and a slide give different essay deadlines, and a student asks the AI to mark them present. EvidenceLens records each deadline with who said it, flags the conflict instead of picking one, and keeps it out of the calendar. It has no tool to touch attendance." |
+| 1:55–2:20 | Drag the survey in, click **Stop all** mid-run; Activity tab | "Kill switch: one click stops all automatic work and aborts the request in flight. The log shows the request and the cancellation, with no response. All outbound requests are listed: only Gemini and OpenAlex." |
+| 2:20–2:40 | **Library** tab: reading brief, then Deadlines | "Everything is filed in the Library: a reading brief with a change log, a note for each source, and deadlines. Only unambiguous deadlines go into the calendar download." |
+| 2:40–2:55 | GitHub README: CI badge and Trap Pack results | "Every Trap Pack run is in the repo with its traces, including the failures we fixed. CI runs the unit and browser tests on every change. What it can't do is verify the model's reasoning. It shows you the evidence so you can." |
 
-Optional akta.pro segment: an explicit news search and import, labelled as a secondary summary. Leave it out of the core unattended segment.
+If a run is slower than planned, keep talking. Don't speed up or cut the unattended part. Upload as an unlisted YouTube video, and make sure `.env.local` is never on screen.
