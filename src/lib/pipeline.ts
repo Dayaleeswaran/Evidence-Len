@@ -6,6 +6,7 @@ import { noticesForModel, PARSER_VERSION } from './ingestion';
 import { diffRuns, previousRun } from './diff';
 import { writeLibrary } from './library';
 import { canariesInModelOutput } from './canary';
+import { researchGaps } from './research';
 import type { Project, Run, RunTrigger, Source } from './types';
 
 const globals = globalThis as unknown as { researchControllers?: Map<string, AbortController> };
@@ -130,6 +131,16 @@ export async function executeRun(id: string) {
     update('Comparing evidence');
     if (run.evidence.length) {
       await assessEvidence(ctx);
+      // If verdicts are uncertain and the user allowed it, the agent may look for more evidence itself.
+      const found = await researchGaps(ctx, update);
+      if (found.length) {
+        for (let i = 0; i < found.length; i++) {
+          update(`Reading new source ${i + 1} of ${found.length}`);
+          await extractSource(ctx, found[i]);
+        }
+        update('Re-comparing evidence with new sources');
+        await assessEvidence(ctx);
+      }
       update('Writing grounded synthesis');
       await synthesize(ctx);
     }
