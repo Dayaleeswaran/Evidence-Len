@@ -2,17 +2,19 @@
 
 import { useState } from 'react';
 import { AlertTriangle, ArrowRight, Check, Download, FileJson, FileText, GitCompareArrows, Info, LibraryBig, Microscope, Search, ShieldCheck, Sparkles, Upload } from 'lucide-react';
-import { labels, type Assessment, type ClaimChange, type Evidence, type Run, type Source } from '@/lib/types';
+import { labels, type Assessment, type ClaimChange, type Deadline, type Evidence, type Run, type Source } from '@/lib/types';
 import { LABELS, labelTone } from './client';
 import { Badge, EmptyState } from './ui';
 import { ResearchCard } from './research-panel';
+import { DeadlinesCard } from './deadlines-card';
 
-export function ResultsTab({ run, sources, selected, onInspect, onView, onAddSources, onAnalyze, canAnalyze }: {
+export function ResultsTab({ run, sources, selected, onInspect, onOpenDeadline, onView, onAddSources, onAnalyze, canAnalyze }: {
   run?: Run;
   sources: Source[];
   selected: string;
   onInspect: (evidence: Evidence) => void;
   onView: (source: Source) => void;
+  onOpenDeadline: (deadline: Deadline) => void;
   onAddSources: () => void;
   onAnalyze: () => void;
   canAnalyze: boolean;
@@ -42,6 +44,7 @@ export function ResultsTab({ run, sources, selected, onInspect, onView, onAddSou
   return (
     <div className="results-grid">
       {run.mode === 'live' && run.status !== 'running' && <ChangesCard run={run} />}
+      {run.status !== 'running' && <DeadlinesCard run={run} sources={sources} onOpen={onOpenDeadline} />}
       {run.mode === 'live' && run.status !== 'running' && <ResearchCard research={run.research} sources={sources} onView={onView} />}
 
       <section className="card card-pad brief" aria-labelledby="brief-title">

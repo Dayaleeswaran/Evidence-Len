@@ -88,7 +88,10 @@ export function SourcesTab({ sources, locked, busy, onPick, onFiles, onOpen, onD
 }
 
 /** Slide-over viewer showing a source's stored text, with the cited passage highlighted and scrolled into view. */
-export function SourceViewer({ source, evidence, onClose }: { source: Source; evidence?: Evidence; onClose: () => void }) {
+/** A quoted span to highlight: an evidence passage or a deadline quote. */
+export type Highlight = Pick<Evidence, 'id' | 'sourceId' | 'start' | 'end' | 'line'>;
+
+export function SourceViewer({ source, evidence, onClose }: { source: Source; evidence?: Highlight; onClose: () => void }) {
   const mark = useRef<HTMLElement>(null);
   const highlight = evidence?.sourceId === source.id ? evidence : undefined;
   const close = useRef(onClose);
