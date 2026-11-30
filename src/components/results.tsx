@@ -119,7 +119,7 @@ function ClaimCard({ assessment, index, run, sources, selected, onInspect }: { a
         </div>
       )}
       {assessment.limitations.length > 0 && (
-        <div className="limitations"><AlertTriangle size={16} /><p><strong>Keep in mind:</strong> {assessment.limitations.join(' ')}</p></div>
+        <div className="limitations"><AlertTriangle size={16} /><p><strong>Keep in mind:</strong> {assessment.limitations.map(l => l.trim().replace(/[.;]$/, '')).join('; ')}.</p></div>
       )}
     </article>
   );
