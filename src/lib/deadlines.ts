@@ -41,6 +41,7 @@ export function validateDeadline(proposed: ProposedDeadline, source: Source): De
     date: valid ? iso : null,
     time: valid ? time : null,
     ...(dateIssue ? { dateIssue } : {}),
+    ...(!valid ? writtenDayLabel(located.excerpt) : {}),
   };
 }
 
@@ -82,6 +83,13 @@ export function dayMonthInQuote(excerpt: string): { day: number; month: number }
   if (found.size !== 1) return null;
   const [day, month] = [...found][0].split('-').map(Number);
   return day >= 1 && day <= 31 ? { day, month } : null;
+}
+
+function writtenDayLabel(excerpt: string): { writtenDay?: string } {
+  const written = dayMonthInQuote(excerpt);
+  if (!written) return {};
+  const name = MONTHS[written.month - 1];
+  return { writtenDay: `${written.day} ${name[0].toUpperCase()}${name.slice(1)} (year not stated)` };
 }
 
 /** The calendar day a statement refers to: from its validated date, or else the day-month written in its quote. */

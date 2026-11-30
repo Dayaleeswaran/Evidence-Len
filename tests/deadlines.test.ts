@@ -119,3 +119,10 @@ test('the same day written with and without a year is unclear, not a conflict', 
   const b = validateDeadline(proposal('literature review essay', 'Essay deadline: Wednesday 9 December 2026, 17:00', null), source);
   assert.equal(groupDeadlines([a, b])[0].status, 'unclear');
 });
+
+test('a statement without an accepted date keeps the day written in its quote for display', () => {
+  const d = validateDeadline(proposal('literature review essay', 'That is due Friday the fourth of December, by noon.', null), source);
+  assert.equal(d.writtenDay, '4 December (year not stated)');
+  const dated = validateDeadline(proposal('essay', 'Essay deadline: Wednesday 9 December 2026, 17:00', '2026-12-09'), source);
+  assert.equal(dated.writtenDay, undefined);
+});

@@ -101,6 +101,8 @@ export type Deadline = {
   time: string | null;
   /** Why the stated date could not be accepted, e.g. an impossible date. */
   dateIssue?: string;
+  /** When no date was accepted: the day and month written in the quote, e.g. "4 December (year not stated)". */
+  writtenDay?: string;
 };
 
 /** Statements about the same item. A conflict means different dates were stated and none is chosen. */

@@ -12,7 +12,7 @@ const STATUS: Record<DeadlineGroup['status'], { tone: 'red' | 'green' | 'cyan' |
 };
 
 function formatDate(d: Deadline) {
-  if (!d.date) return d.dateIssue ? 'Invalid date' : 'Date not determined';
+  if (!d.date) return d.writtenDay ?? (d.dateIssue ? 'Invalid date' : 'Date not determined');
   const date = new Date(`${d.date}T${d.time ?? '00:00'}:00`);
   const day = date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   return d.time ? `${day}, ${d.time}` : day;
