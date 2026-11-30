@@ -95,7 +95,7 @@ Code checks every quote against the source and rejects impossible dates such as 
 2. Within seconds, the agent waits until the file stops changing, ingests it, checks size, type, duplicate and budget limits, and moves it to `processed/`.
 3. It starts a re-assessment. The model receives the previous run's verdicts so the claim keeps its identity.
 4. Application code compares the new verdicts with the last run: *"Later school start times improve academic achievement: Insufficient evidence → Mixed evidence (2 passages from new sources)"*.
-5. It writes `library/school-start-times-1a2b3c4d/briefs/<time>-<run>.md`, refreshes each source note, and appends to `reading-brief.md`'s change log.
+5. It files a dated run brief, refreshes each source note, and appends to the reading brief's change log. All of it is readable in the **Library** tab and saved under `library/school-start-times-1a2b3c4d/`.
 6. The workspace follows the new run on its own. **Kill switch** stops everything at any point.
 
 This exact sequence, including the kill switch, was recorded against live Gemini in [tests/live-evaluation/autonomy/RESULTS.md](tests/live-evaluation/autonomy/RESULTS.md).
@@ -110,7 +110,7 @@ Consider a claim such as **“Later school start times improve academic achievem
 | --- | --- |
 | **Watch-folder agent** | A per-project inbox. New files are filed and re-assessed unattended, with hourly run caps and type, size and duplicate limits enforced in code. |
 | **Verdict change tracking** | Each run is compared with the last one: changed, new and dropped claims, plus how much new-source evidence each relies on. |
-| **Research library** | Markdown briefs, per-source notes, and a reading brief with a change log, written to `library/` for any editor or notes app. |
+| **Research library** | A reading brief with a change log, a brief per run, a note per source, and deadlines, all readable in the **Library** tab with downloads. They are also written as Markdown to `library/` for any editor or notes app. |
 | **Agent research (opt-in)** | When a verdict is uncertain, the agent decides by itself whether to search scholarly papers (OpenAlex, free) or news (akta.pro). It writes short queries (checked by code so they never copy your documents), picks relevant results, adds them as sources, and re-assesses. At most 2 searches and 2 new sources per run. |
 | **Kill switch** | One button pauses all autonomous work, cancels active runs, and aborts in-flight provider requests. It persists across restarts. |
 | **Agent decision log** | A live feed and stored log of every file filed or refused (with reason), every run started or skipped, and every pause. |
@@ -231,7 +231,7 @@ The **Results** tab shows the agent's reasoning, every query and its outcome, an
 1. Open a project, go to the **Autopilot** tab, and select **Watch a folder**. The app creates `watch/<project>-<id>/` with `processed/` and `rejected/` subfolders and a `_HOW-TO-USE.txt`.
 2. Copy or save supported files into that folder, from a browser download, a synced notes folder, or a script.
 3. The agent checks the folder every few seconds. Accepted files move to `processed/`. Refused files move to `rejected/` with a `.reason.txt` (unsupported type, duplicate, over budget, or project full).
-4. Each batch of new sources starts one unattended re-assessment. Open **What changed** in the Evidence matrix tab, or read `library/<project>/reading-brief.md`.
+4. Each batch of new sources starts one unattended re-assessment. Read **What changed** on the Results tab, or open the **Library** tab for the reading brief, run briefs, source notes and deadlines.
 5. Press **Kill switch** (or **Stop all** in the sidebar) to stop. Active runs are cancelled and nothing more is filed until you select **Resume agent**.
 
 The loop starts with the server (`npm run dev` or `npm start`); no browser tab needs to stay open. Files arriving during a run wait for the next pass, so a running analysis never has its sources changed underneath it.
@@ -245,7 +245,8 @@ The workspace guides you through three steps, shown at the top of every project:
 3. Select **Analyze sources**. A progress bar shows each stage. Select **Stop run** to cancel.
 4. On the **Results** tab, read the evidence brief, then each claim's verdict and limitations. Hover over a verdict to see what it means, and use the verdict buttons to filter.
 5. Click a numbered citation or a quotation to open the source in a side panel with the exact passage highlighted. Press Esc to close it.
-6. The **Activity** tab shows every step of a run, plus its outbound requests. Download the **Report**, **JSON**, or **Trace JSON** for review.
+6. The **Library** tab holds everything the agent filed: the reading brief, deadlines with a calendar download, a brief per run, and a note per source.
+7. The **Activity** tab shows every step of a run, plus its outbound requests. Download the **Report**, **JSON**, or **Trace JSON** for review.
 
 <p align="center">
   <img src="docs/assets/ui-results.png" alt="Results tab: three-step guide, evidence brief with numbered citations, and a claim with its verdict and verified quotations" width="100%" />
