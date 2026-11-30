@@ -5,12 +5,14 @@ import { AlertTriangle, ArrowRight, Check, Download, FileJson, FileText, GitComp
 import { labels, type Assessment, type ClaimChange, type Evidence, type Run, type Source } from '@/lib/types';
 import { LABELS, labelTone } from './client';
 import { Badge, EmptyState } from './ui';
+import { ResearchCard } from './research-panel';
 
-export function ResultsTab({ run, sources, selected, onInspect, onAddSources, onAnalyze, canAnalyze }: {
+export function ResultsTab({ run, sources, selected, onInspect, onView, onAddSources, onAnalyze, canAnalyze }: {
   run?: Run;
   sources: Source[];
   selected: string;
   onInspect: (evidence: Evidence) => void;
+  onView: (source: Source) => void;
   onAddSources: () => void;
   onAnalyze: () => void;
   canAnalyze: boolean;
@@ -40,6 +42,7 @@ export function ResultsTab({ run, sources, selected, onInspect, onAddSources, on
   return (
     <div className="results-grid">
       {run.mode === 'live' && run.status !== 'running' && <ChangesCard run={run} />}
+      {run.mode === 'live' && run.status !== 'running' && <ResearchCard research={run.research} sources={sources} onView={onView} />}
 
       <section className="card card-pad brief" aria-labelledby="brief-title">
         <div className="card-head">

@@ -10,7 +10,10 @@ export type TabId = 'results' | 'sources' | 'autopilot' | 'activity';
 function progress(stage: string) {
   const reading = /Reading source (\d+) of (\d+)/.exec(stage);
   if (reading) return 10 + (60 * (Number(reading[1]) - 1)) / Number(reading[2]);
-  if (/Comparing/.test(stage)) return 75;
+  if (/Looking for more evidence/.test(stage)) return 78;
+  if (/Reading new source/.test(stage)) return 82;
+  if (/Re-comparing/.test(stage)) return 86;
+  if (/Comparing/.test(stage)) return 72;
   if (/synthesis/i.test(stage)) return 90;
   return 5;
 }

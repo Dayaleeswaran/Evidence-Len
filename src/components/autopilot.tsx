@@ -64,9 +64,11 @@ const EVENT_TEXT: Record<string, string> = {
   run_skipped: 'Run not started',
   run_crashed: 'Run crashed',
   scan_failed: 'Scan failed',
+  research_enabled: 'Agent research turned on',
+  research_disabled: 'Agent research turned off',
 };
 const BAD = new Set(['file_rejected', 'run_skipped', 'agent_paused', 'run_crashed', 'scan_failed']);
-const GOOD = new Set(['source_filed', 'run_started', 'agent_resumed', 'watch_enabled']);
+const GOOD = new Set(['source_filed', 'run_started', 'agent_resumed', 'watch_enabled', 'research_enabled']);
 
 function describe(event: AgentEvent) {
   const details = (event.details ?? {}) as { file?: string; reason?: string; cancelledRuns?: string[]; runId?: string; trigger?: { files?: string[] } };
