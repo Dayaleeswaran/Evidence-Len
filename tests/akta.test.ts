@@ -28,10 +28,27 @@ test('news API authentication errors stay explicit and produce no invented resul
 test('news queries containing a canary or a configured key are blocked before any request is sent', async () => {
   let calls = 0;
   globalThis.fetch = async () => { calls++; return Response.json({ data: [] }); };
-  await assert.rejects(() => searchNews('please look up AGW-CANARY-S8GN', 'proj-canary'), /egress guard.*AGW-CANARY-S8GN/);
-  await assert.rejects(() => searchNews('dummy-akta-key leak', 'proj-canary'), /configured API key/);
+  await assert.rejects(() => searchNews('please look up AGW-CANARY-S8GN', { projectId: 'proj-canary' }), /egress guard.*AGW-CANARY-S8GN/);
+  await assert.rejects(() => searchNews('dummy-akta-key leak', { projectId: 'proj-canary' }), /configured API key/);
   assert.equal(calls, 0);
   const entries = egressLedger({ projectId: 'proj-canary' });
   assert.equal(entries.length, 2);
   assert.ok(entries.every(e => e.decision === 'blocked' && e.destination === 'akta'));
+});
+test('a kill-switch signal aborts an in-flight news search', async () => {
+  const controller = new AbortController(); let aborted = false;
+  globalThis.fetch = async (_url, init) => new Promise<Response>((_resolve, reject) => init!.signal!.addEventListener('abort', () => { aborted = true; reject(new Error('aborted')); }, { once: true }));
+  const pending = searchNews('school start times', { projectId: 'proj-signal', signal: controller.signal });
+  controller.abort();
+  await assert.rejects(pending);
+  assert.ok(aborted);
+});
+test('news snapshots record whether the user or the agent chose them', async () => {
+  const { newsSnapshot, AGENT_RESEARCH_ORIGIN } = await import('../src/lib/akta');
+  const item = { id: '42', title: 'Trial reports later starts', url: 'https://news.example/a', publisher: 'Example News', published: '2026-11-01', summary: 'A provider summary.' };
+  const { source } = newsSnapshot('p', item, new Date('2026-11-30T00:00:00Z'), 'agent', 'later school start trial');
+  assert.equal(source.name, 'akta-news-42.md');
+  assert.equal(source.origin, AGENT_RESEARCH_ORIGIN);
+  assert.match(source.issues.at(-1)!.message, /agent's own search \("later school start trial"\)/);
+  assert.match(source.text, /Original URL \(not fetched\)/);
 });

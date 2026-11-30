@@ -8,7 +8,7 @@ export type Evidence = { id: string; sourceId: string; chunkId: string; claim: s
 export type Assessment = { id: string; claim: string; label: Label; rationale: string; evidenceIds: string[]; limitations: string[]; previousId?: string };
 export type Sentence = { text: string; evidenceIds: string[] };
 export type TraceEvent = { id: number; runId: string; time: string; stage: string; event: string; details: unknown };
-export type Run = { id: string; projectId: string; status: 'running' | 'complete' | 'partial' | 'failed' | 'cancelled'; stage: string; mode: 'live' | 'demo'; model: string; promptVersion: string; createdAt: string; finishedAt?: string; sourceIds: string[]; evidence: Evidence[]; assessments: Assessment[]; answer: Sentence[]; coverage: string; error?: string; tokens: number; trigger?: RunTrigger; diff?: RunDiff; outputs?: string[] };
+export type Run = { id: string; projectId: string; status: 'running' | 'complete' | 'partial' | 'failed' | 'cancelled'; stage: string; mode: 'live' | 'demo'; model: string; promptVersion: string; createdAt: string; finishedAt?: string; sourceIds: string[]; evidence: Evidence[]; assessments: Assessment[]; answer: Sentence[]; coverage: string; error?: string; tokens: number; trigger?: RunTrigger; diff?: RunDiff; outputs?: string[]; research?: ResearchSummary };
 export type Workspace = { project: Project; sources: Source[]; runs: Run[] };
 export type NewsItem = { id: string; title: string; url: string; publisher: string; published: string; summary: string };
 
@@ -67,4 +67,16 @@ export type EgressRecord = {
   decision: 'allowed' | 'blocked';
   reason: string | null;
   status: number | null;
+};
+
+/** One search the agent decided to make, and what happened to it. */
+export type ResearchSearch = { query: string; gap: string; status: 'searched' | 'blocked' | 'failed'; results: number; reason?: string };
+
+/** What the agent did to look for more evidence during a run. */
+export type ResearchSummary = {
+  decision: 'searched' | 'not-needed' | 'skipped';
+  reason: string;
+  searches: ResearchSearch[];
+  /** Sources the agent added to the project in this run. */
+  importedSourceIds: string[];
 };

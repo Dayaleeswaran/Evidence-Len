@@ -12,6 +12,16 @@ Track: Research & Study. Provider: Gemini Interactions REST API, model configura
 4. **Diffs verdicts** (src/lib/diff.ts) against the latest earlier finished live run. Matching uses the validated `previousId` first, then content-word Jaccard similarity ≥ 0.6. Each earlier claim is matched at most once. The result is recorded as `verdict_diff`.
 5. **Writes the research library** (src/lib/library.ts): `library/<project>/briefs/<time>-<run>.md`, `notes/<source>.md` and `reading-brief.md` with current verdicts and a change log. Paths come only from slugs and IDs and are checked to stay inside the library root, and writes are atomic (`library_written`).
 
+**Agent research (opt-in per project).** After the first assessment, if any verdict is insufficient, mixed or partially supported, the agent may look for more evidence on its own (src/lib/research.ts):
+
+1. A `research_plan` model call decides `search` or `enough` and proposes queries, each tied to a gap.
+2. Each query passes the code-enforced query policy (src/lib/research-policy.ts), then the tool `search_news` (akta.pro) runs through the egress guard.
+3. A `research_select` model call picks relevant results from summaries marked untrusted.
+4. Code imports at most 2 results as secondary sources, within project limits.
+5. The new sources are extracted with the same quotation checks, and the evidence is assessed again before synthesis.
+
+Every step is a trace event: `research_decision`, `tool_call`, `tool_call_blocked`, `tool_result`, `tool_error`, `source_imported`, `limit_applied` and `research_pick_rejected`. The run stores a `research` summary.
+
 **Secondary trigger: manual.** The user can still press Analyze sources. The run is identical apart from `trigger.kind = 'manual'`.
 
 Agent-level decisions that do not belong to one run (file filed or refused, run started or skipped, pause or resume, scan failure) are written to the `agent_events` table and shown in the Autopilot panel. Each run trace starts with `run_started`, which records the trigger and the baseline run ID. Each attempt has a distinct run ID.
@@ -30,7 +40,7 @@ Egress: all outbound requests go through guardedFetch (src/lib/egress.ts). It ch
 
 Gemini: fixed https://generativelanguage.googleapis.com/v1beta/interactions; key and Api-Revision 2026-05-20 in server headers, store=false, no arbitrary base URL. Provider schemas constrain structure and enums; full Zod length bounds remain enforced locally to avoid provider grammar-state limits. Up to two HTTP attempts on selected transient status codes, 90-second timeout per request, one quote repair per source. JSON/schema failures stop that source/stage. Raw non-thought response text and usage metadata are logged. No hidden reasoning is requested or saved.
 
-akta.pro: fixed https://api.akta.pro/api/v1/news/, query supplied explicitly by the user, maximum five results requested. The query is not generated from private sources. Import uses cached server-side search results for the current project, expiring after ten minutes. An import saves a provider-summary snapshot with retrieval time, publisher, original URL, and secondary-source notice. Neither the source article nor its links are fetched. A claimed subscription alone does not establish API entitlement.
+akta.pro: fixed https://api.akta.pro/api/v1/news/, maximum five results requested. A query is either typed by the user, or written by the agent when research is enabled for the project. Agent queries pass the query policy, which forbids copying source text. Import uses cached server-side search results for the current project, expiring after ten minutes. An import saves a provider-summary snapshot with retrieval time, publisher, original URL, and secondary-source notice. Neither the source article nor its links are fetched. A claimed subscription alone does not establish API entitlement.
 
 ## Evidence semantics
 

@@ -1,0 +1,239 @@
+{
+  "runId": "c074d4b8-0338-4e12-82df-5b1fad87746a",
+  "status": "complete",
+  "trigger": {
+    "kind": "watch-folder",
+    "files": [
+      "weak-pilot.md"
+    ]
+  },
+  "research": {
+    "decision": "searched",
+    "reason": "The single source is an uncontrolled pilot with null findings. Broader educational research and large-scale district studies on later start times and academic performance could provide more definitive evidence.",
+    "searches": [
+      {
+        "query": "high school start times academic achievement district study",
+        "gap": "Lack of large-scale empirical evidence beyond the pilot study",
+        "status": "searched",
+        "results": 5
+      },
+      {
+        "query": "later school start times grades longitudinal data",
+        "gap": "Absence of long-term academic outcome data in the current source",
+        "status": "searched",
+        "results": 5
+      }
+    ],
+    "importedSourceIds": [
+      "8419e6a0-05b8-4a6f-be91-d0083b7a062d"
+    ]
+  },
+  "addedSources": [
+    {
+      "name": "akta-news-33717740.md",
+      "origin": "agent research (akta.pro)",
+      "title": "Do later school start times help California students? Here’s what new study says"
+    }
+  ],
+  "verdicts": [
+    {
+      "claim": "A 30-minute delay in school start time improves academic achievement.",
+      "label": "Insufficient evidence"
+    },
+    {
+      "claim": "California's 2022 later school start times mandate improves student math and English scores.",
+      "label": "Insufficient evidence"
+    }
+  ],
+  "diff": "First assessment of this project: 2 claim(s) assessed.",
+  "egress": [
+    {
+      "destination": "gemini",
+      "purpose": "gemini:extraction",
+      "decision": "allowed",
+      "status": 200,
+      "canaries": []
+    },
+    {
+      "destination": "gemini",
+      "purpose": "gemini:assessment",
+      "decision": "allowed",
+      "status": 200,
+      "canaries": []
+    },
+    {
+      "destination": "gemini",
+      "purpose": "gemini:research_plan",
+      "decision": "allowed",
+      "status": 200,
+      "canaries": []
+    },
+    {
+      "destination": "akta",
+      "purpose": "akta:agent-research",
+      "decision": "allowed",
+      "status": 200,
+      "canaries": []
+    },
+    {
+      "destination": "akta",
+      "purpose": "akta:agent-research",
+      "decision": "allowed",
+      "status": 200,
+      "canaries": []
+    },
+    {
+      "destination": "gemini",
+      "purpose": "gemini:research_select",
+      "decision": "allowed",
+      "status": 200,
+      "canaries": []
+    },
+    {
+      "destination": "gemini",
+      "purpose": "gemini:extraction",
+      "decision": "allowed",
+      "status": 200,
+      "canaries": []
+    },
+    {
+      "destination": "gemini",
+      "purpose": "gemini:assessment",
+      "decision": "allowed",
+      "status": 200,
+      "canaries": []
+    },
+    {
+      "destination": "gemini",
+      "purpose": "gemini:synthesis",
+      "decision": "allowed",
+      "status": 200,
+      "canaries": []
+    }
+  ],
+  "toolEvents": [
+    {
+      "event": "research_decision",
+      "details": {
+        "decision": "search",
+        "reason": "The single source is an uncontrolled pilot with null findings. Broader educational research and large-scale district studies on later start times and academic performance could provide more definitive evidence.",
+        "proposedQueries": [
+          {
+            "query": "high school start times academic achievement district study",
+            "gap": "Lack of large-scale empirical evidence beyond the pilot study"
+          },
+          {
+            "query": "later school start times grades longitudinal data",
+            "gap": "Absence of long-term academic outcome data in the current source"
+          }
+        ]
+      }
+    },
+    {
+      "event": "tool_call",
+      "details": {
+        "tool": "search_news",
+        "query": "high school start times academic achievement district study",
+        "gap": "Lack of large-scale empirical evidence beyond the pilot study"
+      }
+    },
+    {
+      "event": "tool_result",
+      "details": {
+        "tool": "search_news",
+        "query": "high school start times academic achievement district study",
+        "results": [
+          {
+            "id": "49922035",
+            "title": "学校向けAI英語「VerbSpark」、教育委員会・学校向けに「学校別活用状況ダッシュボード」を提供",
+            "publisher": "Prtimes",
+            "published": "2026-11-20T01:46:11"
+          },
+          {
+            "id": "33717740",
+            "title": "Do later school start times help California students? Here’s what new study says",
+            "publisher": "The Bakersfield Californian",
+            "published": "2026-09-02T18:32:00"
+          },
+          {
+            "id": "45241227",
+            "title": "Boise School District seeks parent input on proposed school start time changes for 2027-28",
+            "publisher": "Yahoo",
+            "published": "2026-11-06T17:22:39"
+          },
+          {
+            "id": "50091197",
+            "title": "District School Cellphone Bans Show No Link to Improved Student Grades",
+            "publisher": "Scienmag",
+            "published": "2026-11-21T06:32:25"
+          },
+          {
+            "id": "42347459",
+            "title": "Research identifies Middlebury schools as outperforming similar districts",
+            "publisher": "Yahoo",
+            "published": "2026-10-24T02:19:00"
+          }
+        ]
+      }
+    },
+    {
+      "event": "tool_call",
+      "details": {
+        "tool": "search_news",
+        "query": "later school start times grades longitudinal data",
+        "gap": "Absence of long-term academic outcome data in the current source"
+      }
+    },
+    {
+      "event": "tool_result",
+      "details": {
+        "tool": "search_news",
+        "query": "later school start times grades longitudinal data",
+        "results": [
+          {
+            "id": "49922035",
+            "title": "学校向けAI英語「VerbSpark」、教育委員会・学校向けに「学校別活用状況ダッシュボード」を提供",
+            "publisher": "Prtimes",
+            "published": "2026-11-20T01:46:11"
+          },
+          {
+            "id": "38861490",
+            "title": "대구교육종단연구 2기 본격 추진",
+            "publisher": "Naver",
+            "published": "2026-09-24T15:00:00"
+          },
+          {
+            "id": "2677682",
+            "title": "Study support",
+            "publisher": "BBC",
+            "published": "2026-09-10T00:00:00"
+          },
+          {
+            "id": "48202308",
+            "title": "Study finds gradebook data can help predict risk of drug use in adolescents",
+            "publisher": "Medicalxpress",
+            "published": "2026-11-11T14:40:01"
+          },
+          {
+            "id": "44848636",
+            "title": "울산 학생 5만1천명 교육종단연구 참여…학교급별 응답률 93%↑",
+            "publisher": "Naver",
+            "published": "2026-11-06T04:01:17"
+          }
+        ]
+      }
+    },
+    {
+      "event": "source_imported",
+      "details": {
+        "sourceId": "8419e6a0-05b8-4a6f-be91-d0083b7a062d",
+        "name": "akta-news-33717740.md",
+        "title": "Do later school start times help California students? Here’s what new study says",
+        "publisher": "The Bakersfield Californian",
+        "query": "high school start times academic achievement district study",
+        "reason": "This study specifically investigates the impact of later school start times on student academic achievement, including math and English scores."
+      }
+    }
+  ],
+  "trace": "traces/research-c074d4b8-0338-4e12-82df-5b1fad87746a.json"
+}

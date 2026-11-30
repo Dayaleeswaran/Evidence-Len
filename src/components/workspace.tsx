@@ -7,6 +7,7 @@ import { AutopilotPanel, useAgent } from './autopilot';
 import { api, errorMessage } from './client';
 import { DiscoverDialog, NewProjectDialog, SettingsDialog, type Config } from './dialogs';
 import { ProjectHeader, type TabId } from './project-header';
+import { ResearchSettings } from './research-panel';
 import { ResultsTab } from './results';
 import { Sidebar, Welcome } from './shell';
 import { SourcesTab, SourceViewer } from './sources';
@@ -214,9 +215,9 @@ export default function Workspace() {
               </nav>
 
               <div role="tabpanel">
-                {tab === 'results' && <ResultsTab run={latest} sources={data.sources} selected={viewer?.evidenceId ?? ''} onInspect={inspect} onAddSources={addSources} onAnalyze={analyze} canAnalyze={config.gemini && !active && data.sources.some(s => s.status !== 'error')} />}
+                {tab === 'results' && <ResultsTab run={latest} sources={data.sources} selected={viewer?.evidenceId ?? ''} onInspect={inspect} onView={source => setViewer({ sourceId: source.id })} onAddSources={addSources} onAnalyze={analyze} canAnalyze={config.gemini && !active && data.sources.some(s => s.status !== 'error')} />}
                 {tab === 'sources' && <SourcesTab sources={data.sources} locked={Boolean(active)} busy={busy} onPick={addSources} onFiles={upload} onOpen={source => setViewer({ sourceId: source.id })} onDiscover={() => setModal('discover')} />}
-                {tab === 'autopilot' && <AutopilotPanel projectId={data.project.id} status={agent.status} watch={agent.watch} reload={agent.reload} onChanged={followAgent} />}
+                {tab === 'autopilot' && <div className="results-grid"><AutopilotPanel projectId={data.project.id} status={agent.status} watch={agent.watch} reload={agent.reload} onChanged={followAgent} /><ResearchSettings projectId={data.project.id} onChanged={message => push('success', message)} /></div>}
                 {tab === 'activity' && <ActivityTab runs={data.runs} run={selectedRun} events={events} onSelect={setSelectedRunId} />}
               </div>
               {/* One file picker for the whole page, so "Add sources" works from any tab. */}

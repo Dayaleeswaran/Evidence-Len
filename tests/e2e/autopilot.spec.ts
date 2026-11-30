@@ -39,3 +39,29 @@ test('the sidebar kill switch stops and resumes the agent from any page', async 
   await sidebar.getByRole('button', { name: 'Resume' }).click();
   await expect(sidebar.getByText('Agent ready', { exact: true })).toBeVisible();
 });
+
+test('agent research is off by default and can be switched on and off per project', async ({ page, request }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New project', exact: true }).click();
+  await page.getByLabel('Project title').fill('Research toggle');
+  await page.getByLabel('Research question or claim').fill('Do later school start times improve achievement?');
+  await page.getByRole('button', { name: 'Create research project' }).click();
+  await page.getByRole('tab', { name: 'Autopilot' }).click();
+
+  const card = page.getByRole('region', { name: 'Agent research' });
+  const toggle = card.getByRole('switch');
+  await expect(card.getByText('Off', { exact: true })).toBeVisible();
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  const projectId = (await (await request.get('/api/projects')).json())[0].id;
+  if (!(await (await request.get(`/api/projects/${projectId}/research`)).json()).providerConfigured) {
+    await expect(toggle).toBeDisabled();
+    await expect(card.getByText(/Add AKTA_API_KEY/)).toBeVisible();
+    return;
+  }
+  await toggle.click();
+  await expect(card.getByText('On', { exact: true })).toBeVisible();
+  await expect(page.getByText('Agent research turned on for this project.')).toBeVisible();
+  expect((await (await request.get(`/api/projects/${projectId}/research`)).json()).enabled).toBe(true);
+  await toggle.click();
+  await expect(card.getByText('Off', { exact: true })).toBeVisible();
+});
