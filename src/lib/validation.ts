@@ -14,18 +14,30 @@ function whitespaceMap(text: string) {
   }
   return { normalized, starts, ends };
 }
-export function validateFinding(finding: z.infer<typeof findingSchema>, source: Source): Evidence {
-  const chunk = source.chunks.find(c => c.id === finding.chunkId && c.sourceId === source.id);
+export type LocatedQuote = { chunkId: string; excerpt: string; start: number; end: number; line: number; matchMethod: 'exact' | 'whitespace-mapped' };
+
+/**
+ * Find a quotation in one chunk of a source and map it to canonical offsets. Exact matches are
+ * preferred; an unambiguous ASCII-whitespace-only difference is mapped back to the original span.
+ * The returned excerpt is always the stored source text, never the model's wording.
+ */
+export function locateQuote(source: Source, chunkId: string, excerpt: string): LocatedQuote {
+  const chunk = source.chunks.find(c => c.id === chunkId && c.sourceId === source.id);
   if (!chunk) throw new Error('Chunk does not belong to this source');
-  let local = chunk.text.indexOf(finding.excerpt); let localEnd = local + finding.excerpt.length;
-  let matchMethod: Evidence['matchMethod'] = 'exact';
+  let local = chunk.text.indexOf(excerpt); let localEnd = local + excerpt.length;
+  let matchMethod: LocatedQuote['matchMethod'] = 'exact';
   if (local < 0) {
-    const map = whitespaceMap(chunk.text); const target = whitespaceMap(finding.excerpt).normalized.replace(/^ +| +$/g, '');
+    const map = whitespaceMap(chunk.text); const target = whitespaceMap(excerpt).normalized.replace(/^ +| +$/g, '');
     const at = target ? map.normalized.indexOf(target) : -1;
     if (at < 0 || map.normalized.indexOf(target, at + 1) >= 0) throw new Error('Quotation is not an exact contiguous source span or an unambiguous whitespace-only match');
     local = map.starts[at]; localEnd = map.ends[at + target.length - 1]; matchMethod = 'whitespace-mapped';
   }
   const start = chunk.start + local; const end = chunk.start + localEnd; const storedExcerpt = source.text.slice(start, end);
   if (storedExcerpt !== chunk.text.slice(local, localEnd)) throw new Error('Canonical offset mismatch');
-  return { ...finding, id: randomUUID(), sourceId: source.id, excerpt: storedExcerpt, start, end, line: source.text.slice(0, start).split('\n').length, citationStatus: 'validated', matchMethod };
+  return { chunkId, excerpt: storedExcerpt, start, end, line: source.text.slice(0, start).split('\n').length, matchMethod };
+}
+
+export function validateFinding(finding: z.infer<typeof findingSchema>, source: Source): Evidence {
+  const located = locateQuote(source, finding.chunkId, finding.excerpt);
+  return { ...finding, ...located, id: randomUUID(), sourceId: source.id, citationStatus: 'validated' };
 }
