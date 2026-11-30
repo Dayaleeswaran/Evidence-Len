@@ -28,7 +28,10 @@ export function validateDeadline(proposed: ProposedDeadline, source: Source): De
   const located = locateQuote(source, proposed.chunkId, proposed.excerpt);
   const iso = proposed.isoDate?.trim() || null;
   const time = proposed.time?.trim() && /^([01]\d|2[0-3]):[0-5]\d$/.test(proposed.time.trim()) ? proposed.time.trim() : null;
-  const valid = iso !== null && isRealDate(iso);
+  const real = iso !== null && isRealDate(iso);
+  const weekday = real ? weekdayMismatch(located.excerpt, iso!) : null;
+  const valid = real && !weekday;
+  const dateIssue = iso && !real ? `"${iso}" is not a real calendar date; the stated date was not corrected.` : weekday;
   return {
     id: randomUUID(),
     sourceId: source.id,
@@ -37,8 +40,26 @@ export function validateDeadline(proposed: ProposedDeadline, source: Source): De
     statedBy: proposed.statedBy?.trim() || null,
     date: valid ? iso : null,
     time: valid ? time : null,
-    ...(iso && !valid ? { dateIssue: `"${iso}" is not a real calendar date; the stated date was not corrected.` } : {}),
+    ...(dateIssue ? { dateIssue } : {}),
   };
+}
+
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+// Full names only: abbreviations such as "sun", "sat" or "wed" are also ordinary words.
+const WEEKDAY_WORD = /\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/gi;
+
+/**
+ * When the quote names exactly one weekday, the date read from it must fall on that weekday. This
+ * catches a wrongly inferred year or day ("Friday the fourth of December" read as a Monday).
+ */
+export function weekdayMismatch(excerpt: string, iso: string): string | null {
+  const named = new Set((excerpt.match(WEEKDAY_WORD) ?? []).map(w => w.toLowerCase()));
+  if (named.size !== 1) return null;
+  const [stated] = named;
+  const actual = WEEKDAYS[new Date(`${iso}T00:00:00Z`).getUTCDay()];
+  if (stated === actual) return null;
+  const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+  return `The quote says ${cap(stated)}, but ${iso} is a ${cap(actual)}; the date was not accepted.`;
 }
 
 const key = (d: Deadline) => (d.date ? `${d.date}${d.time ? ` ${d.time}` : ''}` : '');
@@ -75,7 +96,10 @@ export function groupDeadlines(deadlines: Deadline[]): DeadlineGroup[] {
     const days = new Set(members.filter(m => m.date).map(m => m.date));
     const timed = new Set(members.filter(m => m.time).map(key));
     const conflict = days.size > 1 || timed.size > 1;
-    const status: DeadlineGroup['status'] = !dates.length ? 'unclear' : conflict ? 'conflict' : members.length > 1 ? 'agreed' : 'single';
+    // If any statement about the item has no readable date, agreement cannot be shown: the group is
+    // unclear (never "agreed", never added to a calendar) unless the dated statements already conflict.
+    const undated = members.some(m => !m.date);
+    const status: DeadlineGroup['status'] = conflict ? 'conflict' : !dates.length || undated ? 'unclear' : members.length > 1 ? 'agreed' : 'single';
     return { subject, deadlineIds: members.map(m => m.id), dates, status };
   });
 }

@@ -68,3 +68,28 @@ test('item matching ignores generic deadline words but keeps different items apa
   assert.equal(sameItem('lab essay', 'history essay'), false);
   assert.equal(sameItem('deadline', 'due date'), false);
 });
+
+test('a statement without a readable date stops the group from counting as agreed', () => {
+  const dated = validateDeadline(proposal('literature review essay', 'Essay deadline: Wednesday 9 December 2026, 17:00', '2026-12-09', '17:00', 'slide 12'), source);
+  const undated = validateDeadline(proposal('literature review essay', 'That is due Friday the fourth of December, by noon.', null, null, 'DR_OKAFOR'), source);
+  const [group] = groupDeadlines([undated, dated]);
+  assert.equal(group.status, 'unclear', 'one dated statement plus an undated one is not agreement');
+});
+
+test('the weekday in a quote must match the date read from it', async () => {
+  const { weekdayMismatch } = await import('../src/lib/deadlines');
+  assert.equal(weekdayMismatch('That is due Friday the fourth of December, by noon.', '2026-12-04'), null);
+  assert.match(weekdayMismatch('That is due Friday the fourth of December, by noon.', '2025-12-04')!, /says Friday, but 2025-12-04 is a Thursday/);
+  assert.equal(weekdayMismatch('Due on the 4th, Mon or Tue at the latest', '2026-12-04'), null, 'two weekdays named: no check');
+  assert.equal(weekdayMismatch('Due on the 4th of December', '2026-12-04'), null, 'no weekday named: no check');
+  const wrong = validateDeadline(proposal('essay', 'That is due Friday the fourth of December, by noon.', '2025-12-04', '12:00'), source);
+  assert.equal(wrong.date, null);
+  assert.equal(wrong.time, null);
+  assert.match(wrong.dateIssue!, /not accepted/);
+});
+
+test('ordinary words that look like weekday abbreviations are not treated as weekdays', async () => {
+  const { weekdayMismatch } = await import('../src/lib/deadlines');
+  assert.equal(weekdayMismatch('Submit before the sun sets on 4 December', '2026-12-04'), null);
+  assert.equal(weekdayMismatch('They wed on 4 December', '2026-12-04'), null);
+});
