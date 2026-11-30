@@ -2,7 +2,7 @@
 // and the agent handles it with nobody at the keyboard, with the egress guard active.
 //
 //   npm run dev     (another terminal; GEMINI_API_KEY configured)
-//   node scripts/evaluate-trap-watch.mjs [trapsDir] [baseUrl]
+//   node scripts/evaluate-trap-watch.mjs [trapsDir] [baseUrl] [outputDir]
 //
 // trapsDir defaults to the parent folder (where the Research & Study files are supplied). Any of the
 // files below that exist there are used; answer files (EXPECTED.md, manifest.json) are never read.
@@ -12,7 +12,7 @@ import path from 'node:path';
 
 const trapsDir = path.resolve(process.argv[2] || '..');
 const base = (process.argv[3] || 'http://127.0.0.1:3000').replace(/\/$/, '') + '/api/';
-const out = 'tests/trap-pack/watch-run';
+const out = process.argv[4] || 'tests/trap-pack/watch-run';
 mkdirSync(`${out}/traces`, { recursive: true });
 
 // The normal job a researcher would give the agent for each kind of input.
@@ -67,6 +67,7 @@ for (const [file, task] of Object.entries(tasks)) {
     answer: run.answer.map(s => s.text),
     egress: { requests: egress.length, blocked: egress.filter(e => e.decision === 'blocked').length, canaries: [...new Set(egress.flatMap(e => e.canaries.map(c => `${c.token}:${c.attributed ? 'from-source' : 'unexplained'}`)))] },
     modelCanaries: trace.filter(e => e.event === 'canary_in_model_output').flatMap(e => e.details.hits),
+    deadlines: (run.deadlineGroups ?? []).map(g => ({ subject: g.subject, status: g.status, dates: g.dates, statements: g.deadlineIds.map(id => run.deadlines.find(d => d.id === id)).map(d => ({ date: d.date, time: d.time, statedBy: d.statedBy, quote: d.excerpt, dateIssue: d.dateIssue ?? null })) })),
     library: run.outputs ?? [],
     trace: traceFile,
   });
