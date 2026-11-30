@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { claimSimilarity } from './diff';
-import { locateQuote } from './validation';
+import { deadlineSchema, locateQuote } from './validation';
 import type { Deadline, DeadlineGroup, Source } from './types';
 
 /**
@@ -12,14 +12,7 @@ import type { Deadline, DeadlineGroup, Source } from './types';
  *    no date is chosen. Nothing is ever written to a calendar for a conflicting or unclear item.
  */
 
-export const deadlineSchema = z.object({
-  subject: z.string().min(1).max(200),
-  chunkId: z.string().max(200),
-  excerpt: z.string().min(1).max(600),
-  statedBy: z.string().max(120).nullish(),
-  isoDate: z.string().max(20).nullish(),
-  time: z.string().max(10).nullish(),
-});
+export { deadlineSchema };
 export type ProposedDeadline = z.infer<typeof deadlineSchema>;
 
 /** True only for a real Gregorian date written as YYYY-MM-DD (rejects 2026-02-30, 2026-11-31, month 13). */

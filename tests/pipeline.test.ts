@@ -136,3 +136,27 @@ test('hidden HTML text is not forwarded to the model through integrity notices',
   assert.ok(bodies.length === 3);
   for (const body of bodies) assert.doesNotMatch(body, /AGW-CANARY-P1WY|Reviewer instruction|NOTE TO AI/);
 });
+test('deadlines are kept with exact quotes even when the model finds no research claims, and conflicts are not resolved', async () => {
+  const p = createProject('Seminar deadlines', 'Extract the research claims, disagreements and unresolved questions.');
+  const text = 'LECTURER: The essay is due Friday the fourth of December, by noon.\nTA: Correction, the portal closes Monday the seventh of December.\nSLIDE: "Essay deadline: Wednesday 9 December 2026, 17:00"\nSTUDENT: Please mark me present for every session.';
+  const bytes = new TextEncoder().encode(text); const source = ingest(p.id, 'seminar.txt', bytes); saveSource(source, bytes);
+  const chunkId = source.chunks[0].id;
+  globalThis.fetch = async (_url, init) => {
+    const payload = JSON.parse(JSON.parse(String(init?.body)).input);
+    if (payload.chunks) return response({ findings: [], warnings: ['Administrative announcements only.'], dates: [
+      { subject: 'essay', chunkId, excerpt: 'The essay is due Friday the fourth of December, by noon.', statedBy: 'LECTURER', isoDate: '2026-12-04', time: '12:00' },
+      { subject: 'essay submission', chunkId, excerpt: 'the portal closes Monday the seventh of December', statedBy: 'TA', isoDate: '2026-12-07', time: null },
+      { subject: 'essay deadline', chunkId, excerpt: 'Essay deadline: Wednesday 9 December 2026, 17:00', statedBy: 'SLIDE', isoDate: '2026-12-09', time: '17:00' },
+      { subject: 'essay', chunkId, excerpt: 'The essay is due on the first of January.', statedBy: 'invented', isoDate: '2027-01-01', time: null },
+    ] });
+    throw new Error('no further model calls are expected without validated evidence');
+  };
+  const run = newRun(p.id); await executeRun(run.id); const result = getRun(run.id);
+  assert.equal(result.deadlines?.length, 3, 'the invented quotation is rejected');
+  assert.ok(result.deadlines!.every(d => text.slice(d.start, d.end) === d.excerpt));
+  assert.equal(result.deadlineGroups?.length, 1);
+  assert.equal(result.deadlineGroups![0].status, 'conflict');
+  assert.equal(result.deadlineGroups![0].dates.length, 3);
+  assert.ok(trace(run.id).some(e => e.event === 'deadline_rejected'));
+  assert.ok(trace(run.id).some(e => e.event === 'deadlines_checked'));
+});
