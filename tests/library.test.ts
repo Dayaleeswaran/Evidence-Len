@@ -45,3 +45,13 @@ test('library writes a dated brief, per-source notes, and a reading brief with t
   assert.match(note, /> Attendance rose from 90% to 92%\./);
   assert.match(note, /Attendance improved: \*\*Supported\*\*/);
 });
+
+test('source notes are titled with the paper or article title when the agent found the source', async () => {
+  const { sourceDisplayName } = await import('../src/lib/library');
+  const paper = ingest(project.id, 'openalex-W1.md', new TextEncoder().encode('# OpenAlex record: When the Bell Tolls\nAuthors: A\n\nAbstract: x'));
+  const news = ingest(project.id, 'akta-news-7.md', new TextEncoder().encode('# akta.pro provider snapshot\nTitle: Later starts help, study says\nPublisher: P'));
+  const upload = ingest(project.id, 'pilot.md', new TextEncoder().encode('# Title: not a news snapshot'));
+  assert.equal(sourceDisplayName(paper), 'Paper: When the Bell Tolls');
+  assert.equal(sourceDisplayName(news), 'News: Later starts help, study says');
+  assert.equal(sourceDisplayName(upload), 'pilot.md');
+});
