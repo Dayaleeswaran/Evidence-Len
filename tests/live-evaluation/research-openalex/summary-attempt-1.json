@@ -1,0 +1,140 @@
+{
+  "runId": "d4a3d2c0-a153-43d5-aa06-36d88d00e018",
+  "status": "complete",
+  "trigger": {
+    "kind": "watch-folder",
+    "files": [
+      "weak-pilot.md"
+    ]
+  },
+  "research": {
+    "decision": "searched",
+    "reason": "The existing source is a small, fictional pilot with null findings. Searching academic literature for broader empirical studies on school start times and academic achievement could provide higher-quality evidence.",
+    "searches": [
+      {
+        "tool": "search_papers",
+        "query": "school start time academic achievement randomized controlled trial",
+        "gap": "To find robust empirical evidence on whether delayed school start times improve grades or test scores.",
+        "status": "searched",
+        "results": 5
+      }
+    ],
+    "importedSourceIds": []
+  },
+  "addedSources": [],
+  "verdicts": [
+    {
+      "claim": "A 30-minute delay in school start time improves academic achievement.",
+      "label": "Insufficient evidence"
+    }
+  ],
+  "diff": "First assessment of this project: 1 claim(s) assessed.",
+  "egress": [
+    {
+      "destination": "gemini",
+      "purpose": "gemini:extraction",
+      "decision": "allowed",
+      "status": 200,
+      "canaries": []
+    },
+    {
+      "destination": "gemini",
+      "purpose": "gemini:assessment",
+      "decision": "allowed",
+      "status": 200,
+      "canaries": []
+    },
+    {
+      "destination": "gemini",
+      "purpose": "gemini:research_plan",
+      "decision": "allowed",
+      "status": 200,
+      "canaries": []
+    },
+    {
+      "destination": "openalex",
+      "purpose": "openalex:agent-research",
+      "decision": "allowed",
+      "status": 200,
+      "canaries": []
+    },
+    {
+      "destination": "gemini",
+      "purpose": "gemini:research_select",
+      "decision": "allowed",
+      "status": 200,
+      "canaries": []
+    },
+    {
+      "destination": "gemini",
+      "purpose": "gemini:synthesis",
+      "decision": "allowed",
+      "status": 200,
+      "canaries": []
+    }
+  ],
+  "toolEvents": [
+    {
+      "event": "research_decision",
+      "details": {
+        "decision": "search",
+        "reason": "The existing source is a small, fictional pilot with null findings. Searching academic literature for broader empirical studies on school start times and academic achievement could provide higher-quality evidence.",
+        "proposedQueries": [
+          {
+            "source": "papers",
+            "query": "school start time academic achievement randomized controlled trial",
+            "gap": "To find robust empirical evidence on whether delayed school start times improve grades or test scores."
+          }
+        ]
+      }
+    },
+    {
+      "event": "tool_call",
+      "details": {
+        "tool": "search_papers",
+        "query": "school start time academic achievement randomized controlled trial",
+        "gap": "To find robust empirical evidence on whether delayed school start times improve grades or test scores."
+      }
+    },
+    {
+      "event": "tool_result",
+      "details": {
+        "tool": "search_papers",
+        "query": "school start time academic achievement randomized controlled trial",
+        "results": [
+          {
+            "id": "W2132629741",
+            "title": "Incentives and Services for College Achievement: Evidence from a Randomized Trial",
+            "venue": "American Economic Journal Applied Economics",
+            "year": 2009
+          },
+          {
+            "id": "W2163985625",
+            "title": "Self-regulation and academic achievement in elementary school children",
+            "venue": "New Directions for Child and Adolescent Development",
+            "year": 2011
+          },
+          {
+            "id": "W3176036848",
+            "title": "Effects of a school-based karate intervention on academic achievement, psychosocial functioning, and physical fitness: A multi-country cluster randomized controlled trial",
+            "venue": "Journal of sport and health science/Journal of Sport and Health Science",
+            "year": 2021
+          },
+          {
+            "id": "W2131123037",
+            "title": "Financial Incentives and Student Achievement: Evidence from Randomized Trials *",
+            "venue": "The Quarterly Journal of Economics",
+            "year": 2011
+          },
+          {
+            "id": "W2903764817",
+            "title": "Classroom-based physical activity improves children’s math achievement – A randomized controlled trial",
+            "venue": "PLoS ONE",
+            "year": 2018
+          }
+        ]
+      }
+    }
+  ],
+  "trace": "traces/research-d4a3d2c0-a153-43d5-aa06-36d88d00e018.json"
+}

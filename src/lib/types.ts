@@ -70,7 +70,7 @@ export type EgressRecord = {
 };
 
 /** One search the agent decided to make, and what happened to it. */
-export type ResearchSearch = { query: string; gap: string; status: 'searched' | 'blocked' | 'failed'; results: number; reason?: string };
+export type ResearchSearch = { tool?: 'search_papers' | 'search_news'; query: string; gap: string; status: 'searched' | 'blocked' | 'failed'; results: number; reason?: string };
 
 /** What the agent did to look for more evidence during a run. */
 export type ResearchSummary = {

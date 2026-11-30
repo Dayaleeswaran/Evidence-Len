@@ -12,6 +12,7 @@ const STATUS = {
 } as const;
 
 function originText(source: Source) {
+  if (source.origin === 'agent research (OpenAlex)') return 'Found by the agent (paper abstract)';
   if (source.origin === 'agent research (akta.pro)') return 'Found by the agent (news summary)';
   if (source.origin === 'watch folder') return 'Filed by the agent';
   if (source.origin) return 'News summary (akta.pro)';

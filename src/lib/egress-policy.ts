@@ -14,6 +14,7 @@
 export const DESTINATIONS = {
   gemini: 'generativelanguage.googleapis.com',
   akta: 'api.akta.pro',
+  openalex: 'api.openalex.org',
 } as const;
 export type Destination = keyof typeof DESTINATIONS;
 
