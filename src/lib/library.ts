@@ -28,7 +28,7 @@ export function projectFolderName(project: Project) {
   return `${slug(project.title, 'project')}-${project.id.slice(0, 8)}`;
 }
 
-function contained(root: string, ...segments: string[]) {
+export function contained(root: string, ...segments: string[]) {
   const target = path.resolve(root, ...segments);
   if (target !== root && !target.startsWith(root + path.sep)) throw new Error('Refusing to write outside the research library');
   return target;
