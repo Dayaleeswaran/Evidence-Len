@@ -33,7 +33,7 @@ test('hosted mode admits its own HTTPS origin and still blocks other sites and D
   assert.throws(() => checkRequestOrigin(headers({ host: 'evidencelens.onrender.com', origin: 'http://evidencelens.onrender.com' }), hosted), /Cross-origin/);
 });
 
-test('the access password gate is off locally and required when hosted', () => {
+test('the access password gate is off locally and enforced when a hosted password is set', () => {
   assert.equal(accessDecision(null, local), 'allow');
   assert.equal(accessDecision(null, hosted), 'challenge');
   assert.equal(accessDecision(basic('judge', 'judges-2026'), hosted), 'allow');
@@ -44,7 +44,11 @@ test('the access password gate is off locally and required when hosted', () => {
   assert.equal(accessDecision(`Basic ${Buffer.from('judges-2026').toString('base64')}`, hosted), 'challenge');
 });
 
-test('hosted mode without a strong enough password refuses to serve', () => {
-  assert.equal(accessDecision(basic('judge', ''), { ...hosted, EVIDENCELENS_ACCESS_PASSWORD: '' }), 'misconfigured');
+test('hosted mode without a password is open, and a too-short password refuses to serve', () => {
+  const open = { EVIDENCELENS_HOSTED: '1', RENDER_EXTERNAL_HOSTNAME: 'evidencelens.onrender.com' };
+  assert.equal(accessDecision(null, open), 'allow');
+  assert.equal(accessDecision(null, { ...open, EVIDENCELENS_ACCESS_PASSWORD: '' }), 'allow');
+  // An open demo still only answers on its own hostname and origin.
+  assert.throws(() => checkRequestOrigin(headers({ host: 'attacker.example' }), open), /does not answer on that hostname/);
   assert.equal(accessDecision(basic('judge', 'short'), { ...hosted, EVIDENCELENS_ACCESS_PASSWORD: 'short' }), 'misconfigured');
 });
