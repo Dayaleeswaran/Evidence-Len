@@ -2,6 +2,9 @@
 
 import type { Label } from '@/lib/types';
 
+/** File types a source can be: the file pickers offer only these. */
+export const ACCEPT = '.txt,.md,.markdown,.html,.htm,.json';
+
 /** Call the local API. GET when no body is given; JSON or FormData POST otherwise. Throws the server's message on failure. */
 export async function api<T>(path: string, body?: unknown): Promise<T> {
   const init: RequestInit =

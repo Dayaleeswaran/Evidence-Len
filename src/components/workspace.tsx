@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Evidence, Project, Run, SourceView, TraceEvent, WorkspaceView as WorkspaceData } from '@/lib/types';
 import { ActivityTab } from './activity';
 import { AutopilotPanel, useAgent } from './autopilot';
-import { api, errorMessage } from './client';
+import { ACCEPT, api, errorMessage } from './client';
 import { DiscoverDialog, NewProjectDialog, SettingsDialog, type Config } from './dialogs';
 import { ProjectHeader, type TabId } from './project-header';
 import { ResearchSettings } from './research-panel';
@@ -17,7 +17,6 @@ import { pollWhileVisible } from './polling';
 
 type Viewer = { sourceId: string; evidenceId?: string } | null;
 const REMEMBERED = 'evidencelens-project';
-const ACCEPT = '.txt,.md,.markdown,.html,.htm,.json';
 
 function remember(id: string) {
   try { localStorage.setItem(REMEMBERED, id); } catch { /* storage may be unavailable */ }

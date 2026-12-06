@@ -281,6 +281,8 @@ button.step:hover { border-color: var(--border-strong); }
 .watch-path code { flex: 1; overflow-wrap: anywhere; color: var(--cyan); }
 .autopilot-meta { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 14px; font-size: 13px; color: var(--muted); }
 .autopilot-error { margin-top: 12px; color: var(--red); font-size: 14px; }
+.autopilot-delivered { margin-top: 12px; color: var(--green); font-size: 14px; }
+.autopilot-delivered:empty { display: none; }
 .how-autopilot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
 .how-autopilot div { padding: 14px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); font-size: 13.5px; color: var(--text-2); }
 .how-autopilot strong { display: block; color: var(--text); margin-bottom: 4px; }
