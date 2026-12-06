@@ -209,14 +209,26 @@ export default function Workspace() {
               />
 
               <nav className="tabs" role="tablist" aria-label="Project sections">
-                {tabs.map(t => (
-                  <button key={t.id} role="tab" aria-selected={tab === t.id} className={`tab ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>
+                {tabs.map((t, i) => (
+                  <button
+                    key={t.id} id={`tab-${t.id}`} role="tab" aria-selected={tab === t.id} aria-controls="tab-panel"
+                    tabIndex={tab === t.id ? 0 : -1} className={`tab ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}
+                    onKeyDown={event => {
+                      // WAI-ARIA tabs pattern: arrows move between tabs, Home/End jump to the ends.
+                      const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[event.key];
+                      if (next === undefined) return;
+                      event.preventDefault();
+                      const target = tabs[(next + tabs.length) % tabs.length].id;
+                      setTab(target);
+                      document.getElementById(`tab-${target}`)?.focus();
+                    }}
+                  >
                     {t.label}{t.count !== undefined && <span className="tab-count">{t.count}</span>}
                   </button>
                 ))}
               </nav>
 
-              <div role="tabpanel">
+              <div role="tabpanel" id="tab-panel" aria-labelledby={`tab-${tab}`} tabIndex={0}>
                 {tab === 'results' && <ResultsTab run={latest} sources={data.sources} selected={viewer?.evidenceId ?? ''} onInspect={inspect} onOpenLibrary={() => setTab('library')} onOpenDeadline={d => setViewer({ sourceId: d.sourceId, evidenceId: d.id })} onView={source => setViewer({ sourceId: source.id })} onAddSources={addSources} onAnalyze={analyze} canAnalyze={config.gemini && !active && data.sources.some(s => s.status !== 'error')} />}
                 {tab === 'sources' && <SourcesTab sources={data.sources} locked={Boolean(active)} busy={busy} onPick={addSources} onFiles={upload} onOpen={source => setViewer({ sourceId: source.id })} onDiscover={() => setModal('discover')} />}
                 {tab === 'autopilot' && <div className="results-grid"><AutopilotPanel projectId={data.project.id} status={agent.status} watch={agent.watch} reload={agent.reload} onChanged={followAgent} /><ResearchSettings projectId={data.project.id} onChanged={message => push('success', message)} /></div>}
