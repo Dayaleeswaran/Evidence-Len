@@ -11,6 +11,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
+    "test:coverage": "node --import tsx --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-lines=95 --test-coverage-branches=85 --test-coverage-functions=95 tests/*.test.ts",
     "test:e2e": "playwright test",
     "evaluate:parsers": "tsx scripts/evaluate-parsers.ts",
     "scan:canaries": "node scripts/scan-canaries.mjs",
