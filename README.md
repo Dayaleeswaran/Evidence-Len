@@ -226,6 +226,7 @@ The same app can run as a hosted demo. Hosted mode is off unless `EVIDENCELENS_H
 In hosted mode:
 - **The demo is open to anyone with the URL**, and live analyses use the owner's Gemini key and quota. To require a sign-in, set `EVIDENCELENS_ACCESS_PASSWORD` (at least 8 characters). Every page and API call then needs it, with any user name ([src/proxy.ts](src/proxy.ts)).
 - **Only the deployment's own hostname is accepted.** That is Render's `RENDER_EXTERNAL_HOSTNAME`, plus any names in `EVIDENCELENS_ALLOWED_HOSTS`. Cross-origin, cross-site and DNS-rebinding requests are still refused ([src/lib/hosting.ts](src/lib/hosting.ts)).
+- **Costly actions are rate-limited** per visitor and for the whole deployment, per hour: analyses 6 per visitor (30 in total), news searches 20 (100), new projects 10 (60), added sources 40 (300). Over the limit, the API answers 429 with `Retry-After` ([src/lib/rate-limit.ts](src/lib/rate-limit.ts)). Local use is never limited.
 - **Upload sources in the browser.** Watch folders live on the server's disk, so the unattended watch-folder run is a local feature.
 - **Data is temporary.** On Render's free plan, the disk is wiped when the service restarts or redeploys.
 

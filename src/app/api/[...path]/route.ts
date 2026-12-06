@@ -12,6 +12,7 @@ import { libraryFolder, listLibrary, readLibraryFile } from '@/lib/library-files
 import { reportMarkdown } from '@/lib/export';
 import { deadlinesIcs } from '@/lib/calendar';
 import { checkRequestOrigin } from '@/lib/hosting';
+import { HttpError, limitHosted } from '@/lib/rate-limit';
 import type { NewsItem } from '@/lib/types';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -82,7 +83,7 @@ async function handle(request: NextRequest) {
       }
     }
     if (request.method === 'POST') {
-      if (resource === 'demo') return NextResponse.json(createDemo(), { status: 201 });
+      if (resource === 'demo') { limitHosted('create-project', request.headers); return NextResponse.json(createDemo(), { status: 201 }); }
       if (resource === 'agent' && (id === 'pause' || id === 'resume')) return NextResponse.json(setPaused(id === 'pause'));
       if (resource === 'projects' && id && action === 'watch') {
         const { enabled } = z.object({ enabled: z.boolean() }).parse(await jsonBody(request));
@@ -98,10 +99,11 @@ async function handle(request: NextRequest) {
         return NextResponse.json(scanProject(config));
       }
       if (resource === 'projects' && !id) {
+        limitHosted('create-project', request.headers);
         const body = z.object({ title: z.string().trim().min(1).max(150), question: z.string().trim().min(3).max(3000) }).parse(await jsonBody(request)); return NextResponse.json(createProject(body.title, body.question), { status: 201 });
       }
       if (resource === 'projects' && id && action === 'sources') {
-        assertCanAdd(id); const body = await boundedBody(request, 10 * 1024 * 1024 + 30_000);
+        assertCanAdd(id); limitHosted('add-source', request.headers); const body = await boundedBody(request, 10 * 1024 * 1024 + 30_000);
         const form = await new Response(body, { headers: { 'Content-Type': request.headers.get('content-type') || '' } }).formData();
         const file = form.get('file'); if (!(file instanceof File)) throw new Error('Select a source file');
         const bytes = new Uint8Array(await file.arrayBuffer()); const source = ingest(id, file.name, bytes);
@@ -110,18 +112,19 @@ async function handle(request: NextRequest) {
         if (data.sources.some(s => s.hash === source.hash)) throw new Error('This exact source is already in the project');
         saveSource(source, bytes); return NextResponse.json(source, { status: 201 });
       }
-      if (resource === 'projects' && id && action === 'runs') { const run = newRun(id); after(() => executeRun(run.id)); return NextResponse.json(run, { status: 202 }); }
+      if (resource === 'projects' && id && action === 'runs') { workspace(id); limitHosted('analysis', request.headers); const run = newRun(id); after(() => executeRun(run.id)); return NextResponse.json(run, { status: 202 }); }
       if (resource === 'runs' && id && action === 'cancel') return NextResponse.json(cancelRun(id));
       if (resource === 'projects' && id && action === 'discover') {
         workspace(id);
         for (const [key, result] of searches) if (Date.now() - result.time > 600_000) searches.delete(key);
         if (searches.size >= 100) throw new Error('Discovery session limit reached. Try again after old results expire.');
         if ([...searches.values()].some(r => r.projectId === id && Date.now() - r.time < 5000)) throw new Error('Please wait a few seconds between news searches');
+        limitHosted('news-search', request.headers);
         const { query } = z.object({ query: z.string().trim().min(3).max(300) }).parse(await jsonBody(request));
         const items = await searchNews(query, { projectId: id }); const searchId = randomUUID(); searches.set(searchId, { projectId: id, time: Date.now(), query, items }); return NextResponse.json({ searchId, items });
       }
       if (resource === 'projects' && id && action === 'import') {
-        assertCanAdd(id); const input = z.object({ searchId: z.string().uuid(), itemId: z.string().max(100) }).parse(await jsonBody(request));
+        assertCanAdd(id); limitHosted('add-source', request.headers); const input = z.object({ searchId: z.string().uuid(), itemId: z.string().max(100) }).parse(await jsonBody(request));
         const data = assertCanAdd(id);
         const result = searches.get(input.searchId);
         if (!result || result.projectId !== id || Date.now() - result.time > 600_000) throw new Error('Search results expired; search again');
@@ -135,7 +138,8 @@ async function handle(request: NextRequest) {
     return NextResponse.json({ error: 'Endpoint not found' }, { status: 404 });
   } catch (error) {
     const message = error instanceof z.ZodError ? 'Invalid request. Check the required fields and supported limits.' : error instanceof Error ? error.message : 'Request failed';
-    return NextResponse.json({ error: redact(message) }, { status: message.includes('not found') ? 404 : 400 });
+    const status = error instanceof HttpError ? error.status : message.includes('not found') ? 404 : /size limit/.test(message) ? 413 : 400;
+    return NextResponse.json({ error: redact(message) }, { status, headers: error instanceof HttpError ? error.headers : undefined });
   }
 }
 function download(value: unknown, name: string) { return new NextResponse(JSON.stringify(value, null, 2), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' } }); }
