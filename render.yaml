@@ -1,0 +1,22 @@
+# Render blueprint for the password-protected hosted demo. Local use needs none of this.
+# `next start` reads the port from Render's PORT variable; start:hosted binds it on 0.0.0.0.
+services:
+  - type: web
+    name: evidencelens
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run start:hosted
+    healthCheckPath: /icon.svg
+    envVars:
+      - key: NODE_VERSION
+        value: 22.13.0
+      - key: EVIDENCELENS_HOSTED
+        value: "1"
+      # Every page and API call asks for this password (any user name). Set it in the Render dashboard.
+      - key: EVIDENCELENS_ACCESS_PASSWORD
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
