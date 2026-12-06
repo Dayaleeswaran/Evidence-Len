@@ -1,7 +1,7 @@
 'use client';
 
 import { AlertTriangle, CalendarClock, CalendarPlus, Check, Quote } from 'lucide-react';
-import type { Deadline, DeadlineGroup, Run, Source } from '@/lib/types';
+import type { Deadline, DeadlineGroup, Run, SourceView } from '@/lib/types';
 import { Badge } from './ui';
 
 const STATUS: Record<DeadlineGroup['status'], { tone: 'red' | 'green' | 'cyan' | 'amber'; text: string; help: string }> = {
@@ -19,7 +19,7 @@ function formatDate(d: Deadline) {
 }
 
 /** Dates and deadlines found in the sources, grouped by item, with conflicts shown rather than resolved. */
-export function DeadlinesCard({ run, sources, onOpen }: { run: Run; sources: Source[]; onOpen: (deadline: Deadline) => void }) {
+export function DeadlinesCard({ run, sources, onOpen }: { run: Run; sources: SourceView[]; onOpen: (deadline: Deadline) => void }) {
   const groups = run.deadlineGroups ?? [];
   const deadlines = run.deadlines ?? [];
   if (!groups.length) return null;

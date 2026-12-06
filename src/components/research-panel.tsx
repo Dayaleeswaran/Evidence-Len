@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Ban, BookOpenText, Globe2, Search, ShieldCheck, Telescope } from 'lucide-react';
-import type { ResearchSummary, Source } from '@/lib/types';
+import type { ResearchSummary, SourceView } from '@/lib/types';
 import { api, errorMessage } from './client';
 import { Badge } from './ui';
 
@@ -66,13 +66,13 @@ export function ResearchSettings({ projectId, onChanged }: { projectId: string; 
 }
 
 /** Title of an agent-added source: a news snapshot's Title line, or an OpenAlex record's heading. */
-function titleOf(source: Source) {
+function titleOf(source: SourceView) {
   const lines = source.text.split('\n');
   return lines.find(line => line.startsWith('Title: '))?.slice(7) ?? lines[0]?.replace(/^# OpenAlex record: /, '') ?? source.name;
 }
 
 /** "Venue, Year" for an OpenAlex record, skipping fields that were not reported. */
-function paperMeta(source: Source) {
+function paperMeta(source: SourceView) {
   const field = (name: string) => source.text.split('\n').find(line => line.startsWith(`${name}: `))?.slice(name.length + 2);
   return [field('Venue'), field('Year')].filter(value => value && value !== 'Not reported').join(', ');
 }
@@ -80,9 +80,9 @@ function paperMeta(source: Source) {
 const STATUS_TONE ={ searched: 'green', blocked: 'red', failed: 'amber' } as const;
 
 /** Results card: what the agent searched for during this run, and which sources it added. */
-export function ResearchCard({ research, sources, onView }: { research?: ResearchSummary; sources: Source[]; onView: (source: Source) => void }) {
+export function ResearchCard({ research, sources, onView }: { research?: ResearchSummary; sources: SourceView[]; onView: (source: SourceView) => void }) {
   if (!research || (research.decision === 'skipped' && !research.searches.length)) return null;
-  const added = research.importedSourceIds.map(id => sources.find(s => s.id === id)).filter((s): s is Source => Boolean(s));
+  const added = research.importedSourceIds.map(id => sources.find(s => s.id === id)).filter((s): s is SourceView => Boolean(s));
   return (
     <section className="card card-pad" aria-label="Agent research">
       <div className="card-head">

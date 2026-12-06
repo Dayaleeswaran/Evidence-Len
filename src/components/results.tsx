@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { AlertTriangle, ArrowRight, Check, Download, FileJson, FileText, GitCompareArrows, Info, LibraryBig, Microscope, Search, ShieldCheck, Sparkles, Upload } from 'lucide-react';
-import { labels, type Assessment, type ClaimChange, type Deadline, type Evidence, type Run, type Source } from '@/lib/types';
+import { labels, type Assessment, type ClaimChange, type Deadline, type Evidence, type Run, type SourceView } from '@/lib/types';
 import { LABELS, labelTone } from './client';
 import { Badge, EmptyState } from './ui';
 import { ResearchCard } from './research-panel';
@@ -10,10 +10,10 @@ import { DeadlinesCard } from './deadlines-card';
 
 export function ResultsTab({ run, sources, selected, onInspect, onOpenDeadline, onView, onOpenLibrary, onAddSources, onAnalyze, canAnalyze }: {
   run?: Run;
-  sources: Source[];
+  sources: SourceView[];
   selected: string;
   onInspect: (evidence: Evidence) => void;
-  onView: (source: Source) => void;
+  onView: (source: SourceView) => void;
   onOpenDeadline: (deadline: Deadline) => void;
   onOpenLibrary: () => void;
   onAddSources: () => void;
@@ -97,7 +97,7 @@ export function ResultsTab({ run, sources, selected, onInspect, onOpenDeadline, 
   );
 }
 
-function ClaimCard({ assessment, index, run, sources, selected, onInspect }: { assessment: Assessment; index: number; run: Run; sources: Source[]; selected: string; onInspect: (e: Evidence) => void }) {
+function ClaimCard({ assessment, index, run, sources, selected, onInspect }: { assessment: Assessment; index: number; run: Run; sources: SourceView[]; selected: string; onInspect: (e: Evidence) => void }) {
   return (
     <article className="card claim-card">
       <div className="claim-head">

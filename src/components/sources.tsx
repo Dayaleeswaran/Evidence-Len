@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { BookOpen, CheckCheck, Eye, FileJson, FileText, Globe, Radio, ShieldCheck, Upload, X } from 'lucide-react';
-import type { Evidence, Source } from '@/lib/types';
+import type { Evidence, SourceView } from '@/lib/types';
 import { Badge, useDialogFocus } from './ui';
 
 const STATUS = {
@@ -11,7 +11,7 @@ const STATUS = {
   error: { tone: 'red', text: 'Could not read' },
 } as const;
 
-function originText(source: Source) {
+function originText(source: SourceView) {
   if (source.origin === 'agent research (OpenAlex)') return 'Found by the agent (paper abstract)';
   if (source.origin === 'agent research (akta.pro)') return 'Found by the agent (news summary)';
   if (source.origin === 'watch folder') return 'Filed by the agent';
@@ -20,12 +20,12 @@ function originText(source: Source) {
 }
 
 export function SourcesTab({ sources, locked, busy, onPick, onFiles, onOpen, onDiscover }: {
-  sources: Source[];
+  sources: SourceView[];
   locked: boolean;
   busy: boolean;
   onPick: () => void;
   onFiles: (files: FileList | null) => void;
-  onOpen: (source: Source) => void;
+  onOpen: (source: SourceView) => void;
   onDiscover: () => void;
 }) {
   const [dragging, setDragging] = useState(false);
@@ -91,7 +91,7 @@ export function SourcesTab({ sources, locked, busy, onPick, onFiles, onOpen, onD
 /** A quoted span to highlight: an evidence passage or a deadline quote. */
 export type Highlight = Pick<Evidence, 'id' | 'sourceId' | 'start' | 'end' | 'line'>;
 
-export function SourceViewer({ source, evidence, onClose }: { source: Source; evidence?: Highlight; onClose: () => void }) {
+export function SourceViewer({ source, evidence, onClose }: { source: SourceView; evidence?: Highlight; onClose: () => void }) {
   const mark = useRef<HTMLElement>(null);
   const highlight = evidence?.sourceId === source.id ? evidence : undefined;
   const dialog = useDialogFocus(onClose);

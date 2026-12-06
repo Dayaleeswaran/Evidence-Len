@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse, after } from 'next/server';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
-import { agentEvents, createProject, egressLedger, getRun, getWatch, listProjects, redact, saveSource, trace, workspace } from '@/lib/db';
+import { agentEvents, createProject, egressLedger, getRun, getWatch, listProjects, redact, saveSource, sourceView, trace, workspace, workspaceView } from '@/lib/db';
 import { agentStatus, configureWatch, scanProject, setPaused } from '@/lib/watcher';
 import { ingest, MAX_TEXT } from '@/lib/ingestion';
 import { newRun, executeRun, cancelRun } from '@/lib/pipeline';
@@ -66,7 +66,7 @@ async function handle(request: NextRequest) {
       }
       if (resource === 'projects' && id && action === 'research') { workspace(id); return NextResponse.json(researchStatus(id)); }
       if (resource === 'projects' && id && action === 'watch') { workspace(id); return NextResponse.json(getWatch(id) ?? { projectId: id, enabled: false }); }
-      if (resource === 'projects') return NextResponse.json(id ? workspace(id) : listProjects());
+      if (resource === 'projects') return NextResponse.json(id ? workspaceView(workspace(id)) : listProjects());
       if (resource === 'runs' && id) {
         const run = getRun(id); const { project, sources } = workspace(run.projectId); const included = sources.filter(s => run.sourceIds.includes(s.id));
         if (action === 'trace') return download(redact(trace(id)), `trace-${id}.json`);
@@ -110,7 +110,7 @@ async function handle(request: NextRequest) {
         const data = assertCanAdd(id);
         if (data.sources.reduce((n, s) => n + s.text.length, 0) + source.text.length > MAX_TEXT) throw new Error('Project extracted-text budget is 120,000 characters. Create a smaller project.');
         if (data.sources.some(s => s.hash === source.hash)) throw new Error('This exact source is already in the project');
-        saveSource(source, bytes); return NextResponse.json(source, { status: 201 });
+        saveSource(source, bytes); return NextResponse.json(sourceView(source), { status: 201 });
       }
       if (resource === 'projects' && id && action === 'runs') { workspace(id); limitHosted('analysis', request.headers); const run = newRun(id); after(() => executeRun(run.id)); return NextResponse.json(run, { status: 202 }); }
       if (resource === 'runs' && id && action === 'cancel') return NextResponse.json(cancelRun(id));
@@ -132,7 +132,7 @@ async function handle(request: NextRequest) {
         const { source, bytes } = newsSnapshot(id, item, new Date(result.time), 'user');
         if (data.sources.some(s => s.name === source.name)) throw new Error('This news item is already imported');
         if (data.sources.reduce((n, s) => n + s.text.length, 0) + source.text.length > MAX_TEXT) throw new Error('Project text budget exceeded');
-        saveSource(source, bytes); return NextResponse.json(source, { status: 201 });
+        saveSource(source, bytes); return NextResponse.json(sourceView(source), { status: 201 });
       }
     }
     return NextResponse.json({ error: 'Endpoint not found' }, { status: 404 });

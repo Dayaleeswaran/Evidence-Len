@@ -1,7 +1,7 @@
 'use client';
 
 import { Check, FlaskConical, LoaderCircle, Sparkles, Square, Upload, AlertTriangle } from 'lucide-react';
-import type { Run, Workspace } from '@/lib/types';
+import type { Run, WorkspaceView } from '@/lib/types';
 import { relativeTime } from './client';
 
 export type TabId = 'results' | 'sources' | 'library' | 'autopilot' | 'activity';
@@ -19,7 +19,7 @@ function progress(stage: string) {
 }
 
 export function ProjectHeader({ data, latest, active, geminiReady, busy, onAnalyze, onAddSources, onStop, goTo }: {
-  data: Workspace;
+  data: WorkspaceView;
   latest?: Run;
   active?: Run;
   geminiReady: boolean;

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Evidence, Project, Run, Source, TraceEvent, Workspace as WorkspaceData } from '@/lib/types';
+import type { Evidence, Project, Run, SourceView, TraceEvent, WorkspaceView as WorkspaceData } from '@/lib/types';
 import { ActivityTab } from './activity';
 import { AutopilotPanel, useAgent } from './autopilot';
 import { api, errorMessage } from './client';
@@ -134,7 +134,7 @@ export default function Workspace() {
         for (const file of list) {
           const form = new FormData();
           form.set('file', file);
-          await api<Source>(`projects/${id}/sources`, form);
+          await api<SourceView>(`projects/${id}/sources`, form);
           added++;
         }
       } finally {

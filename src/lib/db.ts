@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type { AgentEvent, EgressRecord, Project, Run, Source, TraceEvent, WatchConfig, Workspace } from './types';
+import type { AgentEvent, EgressRecord, Project, Run, Source, SourceView, TraceEvent, WatchConfig, Workspace, WorkspaceView } from './types';
 
 const globals = globalThis as unknown as { evidenceDb?: DatabaseSync };
 export const dataDir = path.resolve(/* turbopackIgnore: true */ process.env.EVIDENCELENS_DATA_DIR || '.data');
@@ -47,6 +47,18 @@ export function createProject(title: string, question: string): Project {
   const project = { id: randomUUID(), title, question, createdAt: new Date().toISOString() };
   db().prepare('INSERT INTO projects VALUES (?,?)').run(project.id, JSON.stringify(project)); return project;
 }
+/** A source as sent to the browser: everything except the server-only analysis chunks. */
+export function sourceView(source: Source): SourceView {
+  const view: Partial<Source> = { ...source };
+  delete view.chunks;
+  return view as SourceView;
+}
+
+/** The project as sent to the browser, which polls it every 1.5 s during a run. */
+export function workspaceView(data: Workspace): WorkspaceView {
+  return { ...data, sources: data.sources.map(sourceView) };
+}
+
 export function workspace(id: string): Workspace {
   const row = db().prepare('SELECT data FROM projects WHERE id=?').get(id) as { data: string } | undefined;
   if (!row) throw new Error('Project not found');
