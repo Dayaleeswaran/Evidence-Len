@@ -355,7 +355,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Core pipeline tests explicitly mock provider transport. `npm run test:coverage` runs the same unit tests with Node's coverage report and fails below 95% of lines, 85% of branches or 95% of functions in `src/`. CI runs it on every pull request; it currently reports about 97% of lines, 88% of branches and 96% of functions.
+Core pipeline tests explicitly mock provider transport. `npm run test:coverage` runs the same unit tests with Node's coverage report and fails below 96% of lines, 88% of branches or 95% of functions in `src/`. CI runs it on every pull request; it currently reports about 97% of lines, 90% of branches and 96% of functions.
 
 Browser tests exercise uploads, persistence, citation inspection, downloads, local-origin handling, the security headers, and keyboard use of dialogs and tabs. They also run an automated [axe](https://github.com/dequelabs/axe-core) audit (WCAG 2.1 A and AA plus axe best practices) of the welcome screen, every project tab, the source viewer and the dialogs, and fail on any violation. They create local test projects. None of this substitutes for live-model evaluation or for testing with a real screen reader.
 
@@ -388,8 +388,16 @@ For an explicit live check, `node scripts/evaluate-live.mjs clean` creates a syn
 | Discovery | Optional akta.pro adapter | Explicit news search and secondary-summary import. |
 
 ```text
-src/app/                  Pages and local API routes
+src/app/                  Pages, and the API entry point that mounts the route table
+src/proxy.ts              Optional hosted access gate, per-request CSP nonce, HSTS
+src/lib/api/router.ts     Route table: host and origin check, exact path matching, errors to status codes
+src/lib/api/http.ts       Bounded request bodies, validated JSON, downloads, error responses
+src/lib/api/routes/       Endpoints by area: projects, runs, agent and demo, news
+src/lib/hosting.ts        Local-only and hosted host rules, optional access password
+src/lib/rate-limit.ts     Hosted per-visitor and deployment-wide hourly limits
+src/lib/csp.ts            Content Security Policy for pages and API responses
 src/components/           Research workspace and source inspector
+src/components/polling.ts Live updates that pause while the tab is hidden
 src/lib/ingestion.ts      Parsing, chunking, and source notices
 src/lib/validation.ts     Structured contracts and quotation matching
 src/lib/model.ts          Gemini integration and response handling
