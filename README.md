@@ -347,6 +347,7 @@ From the application directory:
 
 ```sh
 npm test
+npm run test:coverage
 npm run typecheck
 npm run lint
 npm run build
@@ -354,7 +355,9 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Core pipeline tests explicitly mock provider transport. Browser tests exercise uploads, persistence, citation inspection, downloads, and local-origin handling; they create local test projects. Neither substitutes for live-model evaluation.
+Core pipeline tests explicitly mock provider transport. `npm run test:coverage` runs the same unit tests with Node's coverage report and fails below 95% of lines, 85% of branches or 95% of functions in `src/`. CI runs it on every pull request; it currently reports about 97% of lines, 88% of branches and 96% of functions.
+
+Browser tests exercise uploads, persistence, citation inspection, downloads, local-origin handling, the security headers, and keyboard use of dialogs and tabs. They also run an automated [axe](https://github.com/dequelabs/axe-core) audit (WCAG 2.1 A and AA plus axe best practices) of the welcome screen, every project tab, the source viewer and the dialogs, and fail on any violation. They create local test projects. None of this substitutes for live-model evaluation or for testing with a real screen reader.
 
 For parser checks, point to the folder containing the four supplied input files:
 
