@@ -35,7 +35,9 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
 body { background: var(--bg); background-image: var(--bg-grad); background-attachment: fixed; color: var(--text); font: 15px/1.55 var(--font); -webkit-font-smoothing: antialiased; }
-h1, h2, h3, h4, p { margin: 0; }
+h1, h2, h3, h4, h5, p { margin: 0; }
+/* Section headings are h2 for a correct document outline, but keep the compact size they were designed at. */
+h2 { font-size: 1.17em; }
 a { color: var(--cyan); text-decoration: none; }
 a:hover { text-decoration: underline; }
 button, input, textarea, select { font: inherit; color: inherit; }
@@ -82,7 +84,7 @@ svg { flex-shrink: 0; display: inline-block; vertical-align: -0.15em; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .card-pad { padding: 20px 22px; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
-.card-head h3 { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+.card-head h2 { display: flex; align-items: center; gap: 8px; font-size: 16px; }
 
 /* ---------- App shell ---------- */
 .app { display: grid; grid-template-columns: 272px minmax(0, 1fr); min-height: 100vh; }
@@ -119,7 +121,7 @@ svg { flex-shrink: 0; display: inline-block; vertical-align: -0.15em; }
 .how-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
 .how-card { padding: 20px; }
 .how-card .num { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--cyan-soft); color: var(--cyan); font-weight: 800; margin-bottom: 12px; }
-.how-card h3 { font-size: 16px; margin-bottom: 6px; }
+.how-card h2 { font-size: 16px; margin-bottom: 6px; }
 .how-card p { color: var(--text-2); font-size: 14px; }
 .privacy-note { display: flex; align-items: center; gap: 10px; margin-top: 18px; color: var(--muted); font-size: 13px; }
 
@@ -168,14 +170,14 @@ button.step:hover { border-color: var(--border-strong); }
 .cite:hover { background: var(--cyan); color: var(--cyan-ink); }
 .coverage { display: flex; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
 .claims-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-.claims-toolbar h3 { font-size: 17px; }
+.claims-toolbar h2 { font-size: 17px; }
 .search { display: flex; align-items: center; gap: 8px; padding: 0 12px; min-height: 38px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); }
 .search input { background: none; border: 0; outline: 0; color: var(--text); min-width: 200px; }
 .claim-list { display: grid; gap: 14px; }
 .claim-card { padding: 20px 22px; }
 .claim-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .claim-num { font-size: 12px; font-weight: 700; letter-spacing: 0.12em; color: var(--muted); }
-.claim-card h4 { font-size: 17px; line-height: 1.4; }
+.claim-card h3 { font-size: 17px; line-height: 1.4; }
 .claim-card .rationale { margin-top: 8px; color: var(--text-2); }
 .quotes { display: grid; gap: 10px; margin-top: 14px; }
 .quote-btn { display: block; width: 100%; text-align: left; padding: 12px 14px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); transition: border-color 0.15s; }
@@ -195,7 +197,7 @@ button.step:hover { border-color: var(--border-strong); }
 /* ---------- Empty states ---------- */
 .empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 48px 24px; }
 .empty .empty-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: var(--cyan-soft); color: var(--cyan); margin-bottom: 4px; }
-.empty h3 { font-size: 18px; }
+.empty h2 { font-size: 18px; }
 .empty p { color: var(--text-2); max-width: 460px; }
 .empty .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
 
@@ -206,7 +208,7 @@ button.step:hover { border-color: var(--border-strong); }
 .dropzone strong { color: var(--text); font-size: 16px; }
 .dropzone small { color: var(--muted); }
 .source-tools { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 20px 0 10px; }
-.source-tools h3 { font-size: 17px; }
+.source-tools h2 { font-size: 17px; }
 .source-list { display: grid; gap: 10px; }
 .source-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px 16px; }
 .source-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--surface-3); color: var(--cyan); }
@@ -271,7 +273,7 @@ button.step:hover { border-color: var(--border-strong); }
 /* ---------- Autopilot ---------- */
 .autopilot-head { display: flex; justify-content: space-between; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
 .autopilot-title { display: flex; gap: 14px; align-items: flex-start; max-width: 640px; }
-.autopilot-title h3 { display: flex; align-items: center; gap: 10px; font-size: 18px; margin: 2px 0 6px; flex-wrap: wrap; }
+.autopilot-title h2 { display: flex; align-items: center; gap: 10px; font-size: 18px; margin: 2px 0 6px; flex-wrap: wrap; }
 .autopilot-title p { color: var(--text-2); font-size: 14px; }
 .autopilot-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--cyan-soft); color: var(--cyan); }
 .autopilot-actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -320,6 +322,7 @@ button.step:hover { border-color: var(--border-strong); }
 .event .event-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); }
 .event.bad .event-dot { background: var(--red); }
 .event pre { margin: 0; padding: 12px 14px; border-top: 1px solid var(--border); overflow-x: auto; font-family: var(--mono); font-size: 12px; color: var(--text-2); max-height: 360px; }
+.egress h3 { font-size: 1em; }
 .egress table { display: block; overflow-x: auto; width: 100%; border-collapse: collapse; font-size: 13px; }
 .egress th { text-align: left; color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
 .egress td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -379,9 +382,9 @@ button.step:hover { border-color: var(--border-strong); }
 .library-folder code { color: var(--text-2); overflow-wrap: anywhere; }
 .library-view { min-height: 400px; }
 .markdown { color: var(--text); font-size: 15px; line-height: 1.7; }
-.markdown h2 { font-size: 22px; margin: 4px 0 12px; }
-.markdown h3 { font-size: 17px; margin: 22px 0 8px; color: var(--cyan); }
-.markdown h4 { font-size: 15px; margin: 16px 0 6px; }
+.markdown h3 { font-size: 22px; margin: 4px 0 12px; }
+.markdown h4 { font-size: 17px; margin: 22px 0 8px; color: var(--cyan); }
+.markdown h5 { font-size: 15px; margin: 16px 0 6px; }
 .markdown p { margin: 8px 0; white-space: pre-wrap; }
 .markdown ul { margin: 8px 0; padding-left: 22px; }
 .markdown li { margin: 4px 0; white-space: pre-wrap; }

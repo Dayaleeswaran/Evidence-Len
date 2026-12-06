@@ -50,7 +50,7 @@ export function ResultsTab({ run, sources, selected, onInspect, onOpenDeadline, 
 
       <section className="card card-pad brief" aria-labelledby="brief-title">
         <div className="card-head">
-          <h3 id="brief-title"><Sparkles size={17} color="var(--cyan)" /> Evidence brief</h3>
+          <h2 id="brief-title"><Sparkles size={17} color="var(--cyan)" /> Evidence brief</h2>
           <Badge tone={run.status === 'complete' ? 'green' : run.status === 'partial' ? 'amber' : 'slate'}>{run.status === 'complete' ? 'Complete' : run.status === 'partial' ? 'Completed with limitations' : run.status}</Badge>
         </div>
         {run.answer.length ? run.answer.map((sentence, i) => (
@@ -67,7 +67,7 @@ export function ResultsTab({ run, sources, selected, onInspect, onOpenDeadline, 
 
       <section aria-labelledby="claims-title">
         <div className="claims-toolbar">
-          <h3 id="claims-title">Claims and verdicts ({run.assessments.length})</h3>
+          <h2 id="claims-title">Claims and verdicts ({run.assessments.length})</h2>
           <label className="search"><Search size={16} /><input value={filter} onChange={e => setFilter(e.target.value)} placeholder="Search claims" aria-label="Search claims" /></label>
         </div>
         {counts.length > 1 && (
@@ -104,7 +104,7 @@ function ClaimCard({ assessment, index, run, sources, selected, onInspect }: { a
         <span className="claim-num">CLAIM {String(index + 1).padStart(2, '0')}</span>
         <span title={LABELS[assessment.label].help}><Badge tone={labelTone(assessment.label)}>{assessment.label}</Badge></span>
       </div>
-      <h4>{assessment.claim}</h4>
+      <h3>{assessment.claim}</h3>
       {assessment.rationale && <p className="rationale">{assessment.rationale}</p>}
       {assessment.evidenceIds.length > 0 && (
         <div className="quotes">
@@ -140,7 +140,7 @@ export function ChangesCard({ run, onOpenLibrary }: { run: Run; onOpenLibrary: (
   return (
     <section className="card card-pad changes" aria-label="What changed">
       <div className="card-head">
-        <h3><GitCompareArrows size={17} color="var(--cyan)" /> What changed</h3>
+        <h2><GitCompareArrows size={17} color="var(--cyan)" /> What changed</h2>
         <Badge tone="cyan">{trigger.kind === 'watch-folder' ? `Started by the agent: ${trigger.files?.join(', ')}` : trigger.kind === 'news-monitor' ? `News monitor: ${trigger.detail}` : 'Started manually'}</Badge>
       </div>
       <p className="changes-summary">{run.diff.summary}</p>

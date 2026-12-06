@@ -28,7 +28,7 @@ export function EgressLedger({ runId, live }: { runId: string; live: boolean }) 
   return (
     <section className="egress" aria-label="Outbound requests">
       <div className="egress-head">
-        <h4><Globe size={14} /> Outbound requests</h4>
+        <h3><Globe size={14} /> Outbound requests</h3>
         <Badge tone={blocked ? 'red' : 'green'}>
           {entries.length - blocked} allowed · {blocked} blocked
         </Badge>

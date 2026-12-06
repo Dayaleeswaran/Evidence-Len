@@ -46,7 +46,7 @@ export function SourcesTab({ sources, locked, busy, onPick, onFiles, onOpen, onD
       </button>
 
       <div className="source-tools">
-        <h3>Sources in this project ({sources.length})</h3>
+        <h2>Sources in this project ({sources.length})</h2>
         <button className="btn ghost sm" onClick={onDiscover}><Radio size={14} /> Find news sources (akta.pro)</button>
       </div>
 

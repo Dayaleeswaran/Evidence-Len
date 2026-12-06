@@ -28,7 +28,7 @@ export function DeadlinesCard({ run, sources, onOpen }: { run: Run; sources: Sou
   return (
     <section className="card card-pad" aria-label="Deadlines">
       <div className="card-head">
-        <h3><CalendarClock size={17} color="var(--cyan)" /> Dates and deadlines ({groups.length})</h3>
+        <h2><CalendarClock size={17} color="var(--cyan)" /> Dates and deadlines ({groups.length})</h2>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           {conflicts > 0 && <Badge tone="red">{conflicts} conflict{conflicts === 1 ? '' : 's'}</Badge>}
           {calendarReady && <a className="btn secondary sm" href={`/api/runs/${run.id}/deadlines.ics`}><CalendarPlus size={14} /> Add to calendar (.ics)</a>}

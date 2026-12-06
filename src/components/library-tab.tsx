@@ -91,7 +91,7 @@ export function LibraryTab({ projectId, refreshKey }: { projectId: string; refre
         {file && (
           <>
             <div className="card-head">
-              <h3><FileText size={17} color="var(--cyan)" /> {file.title}</h3>
+              <h2><FileText size={17} color="var(--cyan)" /> {file.title}</h2>
               <a className="btn secondary sm" href={download(file.path)}><Download size={14} /> Download</a>
             </div>
             {file.kind === 'calendar' ? (

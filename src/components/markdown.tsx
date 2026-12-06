@@ -40,7 +40,7 @@ export function Markdown({ text }: { text: string }) {
     if (heading) {
       const level = heading[1].length;
       const content = inline(heading[2], k);
-      blocks.push(level === 1 ? <h2 key={k}>{content}</h2> : level === 2 ? <h3 key={k}>{content}</h3> : <h4 key={k}>{content}</h4>);
+      blocks.push(level === 1 ? <h3 key={k}>{content}</h3> : level === 2 ? <h4 key={k}>{content}</h4> : <h5 key={k}>{content}</h5>);
       i++;
       continue;
     }

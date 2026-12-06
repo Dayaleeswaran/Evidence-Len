@@ -39,7 +39,7 @@ export function ResearchSettings({ projectId, onChanged }: { projectId: string; 
           <span className="autopilot-icon"><Telescope size={22} /></span>
           <div>
             <span className="eyebrow">Agent research</span>
-            <h3>Look for more evidence <Badge tone={on ? 'green' : 'slate'} live={on}>{on ? 'On' : 'Off'}</Badge></h3>
+            <h2>Look for more evidence <Badge tone={on ? 'green' : 'slate'} live={on}>{on ? 'On' : 'Off'}</Badge></h2>
             <p>When a verdict is uncertain, the agent can decide to search for scholarly papers (OpenAlex) or news (akta.pro), pick relevant results, add them as sources and re-check your question — on its own, during any run.</p>
           </div>
         </div>
@@ -86,7 +86,7 @@ export function ResearchCard({ research, sources, onView }: { research?: Researc
   return (
     <section className="card card-pad" aria-label="Agent research">
       <div className="card-head">
-        <h3><Telescope size={17} color="var(--cyan)" /> {research.decision === 'not-needed' ? 'The agent decided no search was needed' : 'The agent looked for more evidence'}</h3>
+        <h2><Telescope size={17} color="var(--cyan)" /> {research.decision === 'not-needed' ? 'The agent decided no search was needed' : 'The agent looked for more evidence'}</h2>
         {added.length > 0 && <Badge tone="cyan">{added.length} source{added.length === 1 ? '' : 's'} added</Badge>}
       </div>
       <p style={{ color: 'var(--text-2)' }}>{research.reason}</p>
