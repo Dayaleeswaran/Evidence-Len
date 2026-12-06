@@ -100,7 +100,7 @@ export function SourceViewer({ source, evidence, onClose }: { source: Source; ev
 
   return (
     <div className="drawer-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-      <aside ref={dialog} className="drawer" role="dialog" aria-modal="true" aria-labelledby="viewer-title">
+      <section ref={dialog} className="drawer" role="dialog" aria-modal="true" aria-labelledby="viewer-title">
         <div className="drawer-head">
           <div style={{ minWidth: 0 }}>
             <span className="eyebrow">{originText(source)}</span>
@@ -116,7 +116,7 @@ export function SourceViewer({ source, evidence, onClose }: { source: Source; ev
             : source.text || 'No usable text was extracted from this file.'}
         </div>
         <div className="drawer-foot"><BookOpen size={15} /><span>Stored text, read-only. HTML is never executed. SHA-256 {source.hash.slice(0, 16)}…</span></div>
-      </aside>
+      </section>
     </div>
   );
 }
