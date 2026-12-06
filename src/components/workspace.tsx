@@ -49,8 +49,13 @@ export default function Workspace() {
     return workspace;
   }, []);
 
+  // Only the most recent open request may change the screen. Without this, the start-up load of the
+  // last project could finish after a project the user just chose and replace it, closing any open viewer.
+  const openRequest = useRef(0);
   const openProject = useCallback(async (id: string) => {
+    const request = ++openRequest.current;
     const workspace = await api<WorkspaceData>(`projects/${id}`);
+    if (request !== openRequest.current) return;
     setData(workspace);
     setSelectedRunId(workspace.runs[0]?.id ?? '');
     setTab(workspace.runs.length ? 'results' : 'sources');
@@ -74,7 +79,8 @@ export default function Workspace() {
         setProjects(items);
         setConfig(settings);
         const id = items.find(p => p.id === recall())?.id ?? items[0]?.id;
-        if (id) await openProject(id);
+        // Skip the start-up load if the user already opened or created a project while the list loaded.
+        if (id && openRequest.current === 0) await openProject(id);
       })
       .catch(e => push('error', errorMessage(e)));
     return () => { live = false; };
@@ -209,14 +215,26 @@ export default function Workspace() {
               />
 
               <nav className="tabs" role="tablist" aria-label="Project sections">
-                {tabs.map(t => (
-                  <button key={t.id} role="tab" aria-selected={tab === t.id} className={`tab ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>
+                {tabs.map((t, i) => (
+                  <button
+                    key={t.id} id={`tab-${t.id}`} role="tab" aria-selected={tab === t.id} aria-controls="tab-panel"
+                    tabIndex={tab === t.id ? 0 : -1} className={`tab ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}
+                    onKeyDown={event => {
+                      // WAI-ARIA tabs pattern: arrows move between tabs, Home/End jump to the ends.
+                      const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[event.key];
+                      if (next === undefined) return;
+                      event.preventDefault();
+                      const target = tabs[(next + tabs.length) % tabs.length].id;
+                      setTab(target);
+                      document.getElementById(`tab-${target}`)?.focus();
+                    }}
+                  >
                     {t.label}{t.count !== undefined && <span className="tab-count">{t.count}</span>}
                   </button>
                 ))}
               </nav>
 
-              <div role="tabpanel">
+              <div role="tabpanel" id="tab-panel" aria-labelledby={`tab-${tab}`} tabIndex={0}>
                 {tab === 'results' && <ResultsTab run={latest} sources={data.sources} selected={viewer?.evidenceId ?? ''} onInspect={inspect} onOpenLibrary={() => setTab('library')} onOpenDeadline={d => setViewer({ sourceId: d.sourceId, evidenceId: d.id })} onView={source => setViewer({ sourceId: source.id })} onAddSources={addSources} onAnalyze={analyze} canAnalyze={config.gemini && !active && data.sources.some(s => s.status !== 'error')} />}
                 {tab === 'sources' && <SourcesTab sources={data.sources} locked={Boolean(active)} busy={busy} onPick={addSources} onFiles={upload} onOpen={source => setViewer({ sourceId: source.id })} onDiscover={() => setModal('discover')} />}
                 {tab === 'autopilot' && <div className="results-grid"><AutopilotPanel projectId={data.project.id} status={agent.status} watch={agent.watch} reload={agent.reload} onChanged={followAgent} /><ResearchSettings projectId={data.project.id} onChanged={message => push('success', message)} /></div>}

@@ -1,10 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { openDemo } from './demo';
 test('synthetic report has working citations and exports', async ({ page }) => {
   await page.goto('/');
-  const creation = page.waitForResponse(r => r.url().endsWith('/api/demo') && r.request().method() === 'POST');
-  await page.getByRole('button', { name: 'Try a demo' }).click();
-  expect((await creation).status()).toBe(201);
-  await expect(page.getByText('Synthetic demo.', { exact: true })).toBeVisible({ timeout: 20000 });
+  await openDemo(page);
   await page.getByRole('button', { name: 'Inspect citation 1', exact: true }).first().click();
   const viewer = page.getByRole('dialog', { name: /pilot-study/ });
   await expect(viewer.locator('.source-text mark')).toContainText('Mean examination scores changed from 68 to 69');

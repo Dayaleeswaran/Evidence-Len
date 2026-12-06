@@ -14,6 +14,7 @@
 - Keys are environment variables used only in server request headers. They are not sent to the model. Known configured key strings are redacted from logs and JSON exports; private data embedded in documents is not automatically anonymized.
 - Upload paths are opaque application-generated UUIDs, never raw filenames or model output.
 - The app binds to loopback by default, rejects non-local Host names, rejects mismatching Origin and cross-site fetch headers, and does not enable CORS. This is a single-user local app, not an authenticated public service. All projects belong to the same local workspace.
+- Hosted mode (`EVIDENCELENS_HOSTED=1`, used for the Render demo) also accepts the deployment's own hostname. Every page and API request then needs HTTP Basic credentials that match `EVIDENCELENS_ACCESS_PASSWORD`, compared in constant time. Hosted mode with no password, or one shorter than 8 characters, returns 503 for everything. Origin, cross-site and Host checks still apply. Everyone with the password shares one workspace. Rules: `src/lib/hosting.ts`, gate: `src/proxy.ts`, tests: `tests/hosting.test.ts`.
 
 ## Kill switch and recovery
 

@@ -11,6 +11,7 @@ import { researchStatus, setResearchEnabled } from '@/lib/research-settings';
 import { libraryFolder, listLibrary, readLibraryFile } from '@/lib/library-files';
 import { reportMarkdown } from '@/lib/export';
 import { deadlinesIcs } from '@/lib/calendar';
+import { checkRequestOrigin } from '@/lib/hosting';
 import type { NewsItem } from '@/lib/types';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -18,14 +19,9 @@ export const maxDuration = 800;
 const globals = globalThis as unknown as { newsSearches?: Map<string, { projectId: string; time: number; query: string; items: NewsItem[] }> };
 const searches: NonNullable<typeof globals.newsSearches> = globals.newsSearches ??= new Map();
 function localOnly(request: NextRequest) {
-  // Next.js may canonicalize nextUrl to localhost even when the browser used 127.0.0.1.
-  // Compare against the original Host header, and validate that header as loopback too.
-  const host = request.headers.get('host'); if (!host) throw new Error('Missing local Host header');
-  const expected = new URL(`http://${host}`);
-  if (!['localhost', '127.0.0.1', '[::1]'].includes(expected.hostname) || expected.username || expected.password || expected.pathname !== '/') throw new Error('This single-user application accepts localhost requests only');
-  const origin = request.headers.get('origin');
-  if (origin && origin !== expected.origin) throw new Error('Cross-origin requests are not allowed');
-  if (request.headers.get('sec-fetch-site') === 'cross-site') throw new Error('Cross-site requests are not allowed');
+  // Next.js may canonicalize nextUrl to localhost even when the browser used 127.0.0.1, so the
+  // check reads the original Host header. Hosted mode also admits the deployment's own hostname.
+  checkRequestOrigin(request.headers);
 }
 async function boundedBody(request: NextRequest, limit: number) {
   if (Number(request.headers.get('content-length')) > limit) throw new Error('Request exceeds the size limit');
