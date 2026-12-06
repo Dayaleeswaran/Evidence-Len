@@ -10,6 +10,12 @@ export type Sentence = { text: string; evidenceIds: string[] };
 export type TraceEvent = { id: number; runId: string; time: string; stage: string; event: string; details: unknown };
 export type Run = { id: string; projectId: string; status: 'running' | 'complete' | 'partial' | 'failed' | 'cancelled'; stage: string; mode: 'live' | 'demo'; model: string; promptVersion: string; createdAt: string; finishedAt?: string; sourceIds: string[]; evidence: Evidence[]; assessments: Assessment[]; answer: Sentence[]; coverage: string; error?: string; tokens: number; trigger?: RunTrigger; diff?: RunDiff; outputs?: string[]; research?: ResearchSummary; deadlines?: Deadline[]; deadlineGroups?: DeadlineGroup[] };
 export type Workspace = { project: Project; sources: Source[]; runs: Run[] };
+/**
+ * A source as the browser receives it. The analysis chunks stay on the server: the page never reads them,
+ * and they repeat the whole text, so sending them would double every project response.
+ */
+export type SourceView = Omit<Source, 'chunks'>;
+export type WorkspaceView = Omit<Workspace, 'sources'> & { sources: SourceView[] };
 export type NewsItem = { id: string; title: string; url: string; publisher: string; published: string; summary: string };
 
 /** What started a run. Autonomous triggers record the files or query that caused them. */

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Evidence, Project, Run, Source, TraceEvent, Workspace as WorkspaceData } from '@/lib/types';
+import type { Evidence, Project, Run, SourceView, TraceEvent, WorkspaceView as WorkspaceData } from '@/lib/types';
 import { ActivityTab } from './activity';
 import { AutopilotPanel, useAgent } from './autopilot';
 import { api, errorMessage } from './client';
@@ -13,6 +13,7 @@ import { ResultsTab } from './results';
 import { Sidebar, Welcome } from './shell';
 import { SourcesTab, SourceViewer } from './sources';
 import { Toasts, useToasts } from './ui';
+import { pollWhileVisible } from './polling';
 
 type Viewer = { sourceId: string; evidenceId?: string } | null;
 const REMEMBERED = 'evidencelens-project';
@@ -89,8 +90,7 @@ export default function Workspace() {
   // Poll while a run is active so progress and results appear without reloading.
   useEffect(() => {
     if (!projectId || !active) return;
-    const timer = setInterval(() => { refresh(projectId).catch(() => undefined); }, 1500);
-    return () => clearInterval(timer);
+    return pollWhileVisible(() => { refresh(projectId).catch(() => undefined); }, 1500);
   }, [projectId, active, refresh]);
 
   useEffect(() => {
@@ -98,8 +98,8 @@ export default function Workspace() {
     let live = true;
     const load = () => api<{ events: TraceEvent[] }>(`runs/${selectedRun.id}`).then(result => { if (live) setEvents(result.events); }).catch(() => undefined);
     void load();
-    const timer = selectedRun.status === 'running' ? setInterval(load, 1800) : undefined;
-    return () => { live = false; clearInterval(timer); };
+    const stop = selectedRun.status === 'running' ? pollWhileVisible(load, 1800) : undefined;
+    return () => { live = false; stop?.(); };
   }, [selectedRun?.id, selectedRun?.status]);
 
   async function act(task: () => Promise<void>, success?: string) {
@@ -134,7 +134,7 @@ export default function Workspace() {
         for (const file of list) {
           const form = new FormData();
           form.set('file', file);
-          await api<Source>(`projects/${id}/sources`, form);
+          await api<SourceView>(`projects/${id}/sources`, form);
           added++;
         }
       } finally {

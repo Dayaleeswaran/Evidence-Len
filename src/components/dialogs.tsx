@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { ArrowRight, CircleHelp, ExternalLink, FolderPlus, LoaderCircle, Plus, Radio, Search, Settings2, ShieldCheck } from 'lucide-react';
-import type { NewsItem, Source } from '@/lib/types';
+import type { NewsItem, SourceView } from '@/lib/types';
 import { api, errorMessage } from './client';
 import { Badge, Modal } from './ui';
 
@@ -79,7 +79,7 @@ export function SettingsDialog({ config, onClose, onRefresh }: { config: Config;
   );
 }
 
-export function DiscoverDialog({ projectId, aktaReady, locked, onClose, onImported }: { projectId: string; aktaReady: boolean; locked: boolean; onClose: () => void; onImported: (source: Source) => Promise<void> }) {
+export function DiscoverDialog({ projectId, aktaReady, locked, onClose, onImported }: { projectId: string; aktaReady: boolean; locked: boolean; onClose: () => void; onImported: (source: SourceView) => Promise<void> }) {
   const [query, setQuery] = useState('');
   const [items, setItems] = useState<NewsItem[]>([]);
   const [searchId, setSearchId] = useState('');
@@ -113,7 +113,7 @@ export function DiscoverDialog({ projectId, aktaReady, locked, onClose, onImport
             <p>{item.summary || 'No provider summary available.'}</p>
             <div>
               {item.url ? <a href={item.url} target="_blank" rel="noopener noreferrer">Open publisher <ExternalLink size={12} /></a> : <span />}
-              <button className="btn secondary sm" disabled={Boolean(busy) || locked} onClick={() => void run(item.id, async () => { const source = await api<Source>(`projects/${projectId}/import`, { searchId, itemId: item.id }); await onImported(source); })}>
+              <button className="btn secondary sm" disabled={Boolean(busy) || locked} onClick={() => void run(item.id, async () => { const source = await api<SourceView>(`projects/${projectId}/import`, { searchId, itemId: item.id }); await onImported(source); })}>
                 <Plus size={14} /> Add as source
               </button>
             </div>
