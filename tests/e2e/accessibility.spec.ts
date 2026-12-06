@@ -19,7 +19,6 @@ test('dialogs take focus, keep Tab inside, and hand focus back on Escape', async
 });
 
 test('project tabs follow the ARIA tabs pattern with arrow keys', async ({ page }) => {
-  await page.goto('/');
   await openDemo(page);
   const tabs = page.getByRole('tab');
   const first = tabs.first();
@@ -43,7 +42,6 @@ test('project tabs follow the ARIA tabs pattern with arrow keys', async ({ page 
 });
 
 test('the source viewer traps focus and closes with Escape', async ({ page }) => {
-  await page.goto('/');
   await openDemo(page);
   await page.getByRole('button', { name: 'Inspect citation 1', exact: true }).first().click();
   const viewer = page.getByRole('dialog', { name: /pilot-study/ });

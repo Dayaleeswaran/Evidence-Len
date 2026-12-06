@@ -1,7 +1,14 @@
 import { test, expect } from '@playwright/test';
-import { openDemo } from './demo';
+import { openDemo, showWelcome } from './demo';
+test('the welcome screen creates and opens the synthetic demo', async ({ page }) => {
+  await showWelcome(page);
+  const created = page.waitForResponse(r => r.url().endsWith('/api/demo') && r.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Try a demo' }).click();
+  const { id } = await (await created).json() as { id: string };
+  await page.waitForResponse(r => new URL(r.url()).pathname === `/api/projects/${id}`);
+  await expect(page.getByText('Synthetic demo.', { exact: true })).toBeVisible();
+});
 test('synthetic report has working citations and exports', async ({ page }) => {
-  await page.goto('/');
   await openDemo(page);
   await page.getByRole('button', { name: 'Inspect citation 1', exact: true }).first().click();
   const viewer = page.getByRole('dialog', { name: /pilot-study/ });
