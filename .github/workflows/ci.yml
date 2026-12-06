@@ -30,8 +30,8 @@ jobs:
         run: npm run lint
       - name: Type check
         run: npm run typecheck
-      - name: Unit, pipeline, agent and egress tests
-        run: npm test
+      - name: Unit, pipeline, agent and egress tests, with coverage thresholds
+        run: npm run test:coverage
       - name: Production build
         run: npm run build
 

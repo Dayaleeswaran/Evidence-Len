@@ -40,7 +40,7 @@ export function ActivityTab({ runs, run, events, onSelect }: { runs: Run[]; run?
       {run.mode === 'live' && <section className="card card-pad"><EgressLedger runId={run.id} live={run.status === 'running'} /></section>}
 
       <section className="card card-pad">
-        <div className="card-head"><h3>Step-by-step log ({events.length})</h3><span className="muted" style={{ fontSize: 13 }}>Click a step to see its details</span></div>
+        <div className="card-head"><h2>Step-by-step log ({events.length})</h2><span className="muted" style={{ fontSize: 13 }}>Click a step to see its details</span></div>
         <div className="events">
           {events.map(event => (
             <details key={event.id} className={`event ${PROBLEM.test(event.event) ? 'bad' : ''}`}>

@@ -74,9 +74,9 @@ export function Welcome({ onNew, onDemo, busy }: { onNew: () => void; onDemo: ()
       </section>
 
       <div className="how-grid">
-        <div className="card how-card"><span className="num">1</span><h3><Upload size={16} /> Add sources</h3><p>Upload notes, papers saved as text or HTML, reading lists, or transcripts. Or let the agent watch a folder for you.</p></div>
-        <div className="card how-card"><span className="num">2</span><h3><Sparkles size={16} /> Analyze</h3><p>The agent extracts findings, checks every quotation against your files, and compares what the sources say.</p></div>
-        <div className="card how-card"><span className="num">3</span><h3><SearchCheck size={16} /> Review the evidence</h3><p>Read a short answer, see a verdict for each claim, and click any citation to open the original passage.</p></div>
+        <div className="card how-card"><span className="num">1</span><h2><Upload size={16} /> Add sources</h2><p>Upload notes, papers saved as text or HTML, reading lists, or transcripts. Or let the agent watch a folder for you.</p></div>
+        <div className="card how-card"><span className="num">2</span><h2><Sparkles size={16} /> Analyze</h2><p>The agent extracts findings, checks every quotation against your files, and compares what the sources say.</p></div>
+        <div className="card how-card"><span className="num">3</span><h2><SearchCheck size={16} /> Review the evidence</h2><p>Read a short answer, see a verdict for each claim, and click any citation to open the original passage.</p></div>
       </div>
       <p className="privacy-note"><ShieldCheck size={16} /> Your files stay on this computer. Live analysis sends the text of your sources to Gemini.</p>
     </>

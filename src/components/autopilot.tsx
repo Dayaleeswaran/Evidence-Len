@@ -115,7 +115,7 @@ export function AutopilotPanel({ projectId, status, watch, reload, onChanged }: 
             <span className="autopilot-icon"><Bot size={22} /></span>
             <div>
               <span className="eyebrow">Autopilot</span>
-              <h3>Watch folder agent <Badge tone={tone} live={state === 'Watching'}>{state}</Badge></h3>
+              <h2>Watch folder agent <Badge tone={tone} live={state === 'Watching'}>{state}</Badge></h2>
               <p>Save files into this project&apos;s folder and the agent does the rest: it adds them as sources, re-checks your question, and tells you which verdicts changed. Nobody needs to be at the keyboard.</p>
             </div>
           </div>
@@ -161,7 +161,7 @@ export function AutopilotPanel({ projectId, status, watch, reload, onChanged }: 
       </section>
 
       <section className="card card-pad">
-        <div className="card-head"><h3>What the agent did</h3><span className="muted" style={{ fontSize: 13 }}>Newest first</span></div>
+        <div className="card-head"><h2>What the agent did</h2><span className="muted" style={{ fontSize: 13 }}>Newest first</span></div>
         <ol className="agent-feed" aria-label="Agent decisions">
           {(status?.events ?? []).slice(0, 12).map(event => (
             <li key={event.id} className={BAD.has(event.event) ? 'bad' : GOOD.has(event.event) ? 'good' : ''}>
