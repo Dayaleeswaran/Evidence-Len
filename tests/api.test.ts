@@ -204,6 +204,12 @@ test('news results can be imported once, as a labelled secondary source', async 
 test('requests are refused for unknown endpoints, foreign origins and oversized bodies', async () => {
   assert.equal((await call('GET', 'nothing-here')).status, 404);
   assert.equal((await call('POST', 'nothing-here')).status, 404);
+  // Paths must match a route exactly: extra or misspelled segments are not treated as their parent.
+  const { data: project } = await call('POST', 'projects', { body: { title: 'Paths', question: 'Exact matching?' } });
+  assert.equal((await call('GET', `projects/${project.id}/unknown`)).status, 404);
+  assert.equal((await call('GET', `projects/${project.id}/library/extra`)).status, 404);
+  assert.equal((await call('POST', `projects/${project.id}`)).status, 404);
+  assert.equal((await call('GET', 'runs/nope/trace')).status, 404);
 
   const foreign = await call('POST', 'projects', { body: { title: 'X', question: 'Blocked?' }, headers: { origin: 'https://untrusted.invalid' } });
   assert.equal(foreign.status, 400);
