@@ -5,6 +5,7 @@ import { Bot, Copy, FolderInput, OctagonX, Play, RefreshCw } from 'lucide-react'
 import type { AgentEvent, WatchConfig } from '@/lib/types';
 import { api, errorMessage } from './client';
 import { Badge } from './ui';
+import { pollWhileVisible } from './polling';
 
 export type AgentStatus = {
   running: boolean;
@@ -45,8 +46,8 @@ export function useAgent(projectId: string | undefined, onActivity: () => void) 
     let live = true;
     const tick = () => { reload().catch(() => { if (live) setStatus(s => s); }); };
     tick();
-    const timer = setInterval(tick, 3000);
-    return () => { live = false; clearInterval(timer); };
+    const stop = pollWhileVisible(tick, 3000);
+    return () => { live = false; stop(); };
   }, [reload]);
 
   return { status, watch, reload };

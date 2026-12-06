@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Ban, Globe, ShieldCheck } from 'lucide-react';
 import { Badge } from './ui';
+import { pollWhileVisible } from './polling';
 import type { EgressRecord } from '@/lib/types';
 
 /**
@@ -20,8 +21,8 @@ export function EgressLedger({ runId, live }: { runId: string; live: boolean }) 
         .then(data => { if (active && Array.isArray(data)) setEntries(data); })
         .catch(() => undefined);
     void load();
-    const timer = live ? setInterval(load, 2000) : undefined;
-    return () => { active = false; clearInterval(timer); };
+    const stop = live ? pollWhileVisible(load, 2000) : undefined;
+    return () => { active = false; stop?.(); };
   }, [runId, live]);
 
   const blocked = entries.filter(e => e.decision === 'blocked').length;
