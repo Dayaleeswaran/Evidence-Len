@@ -388,8 +388,16 @@ For an explicit live check, `node scripts/evaluate-live.mjs clean` creates a syn
 | Discovery | Optional akta.pro adapter | Explicit news search and secondary-summary import. |
 
 ```text
-src/app/                  Pages and local API routes
+src/app/                  Pages, and the API entry point that mounts the route table
+src/proxy.ts              Optional hosted access gate, per-request CSP nonce, HSTS
+src/lib/api/router.ts     Route table: host and origin check, exact path matching, errors to status codes
+src/lib/api/http.ts       Bounded request bodies, validated JSON, downloads, error responses
+src/lib/api/routes/       Endpoints by area: projects, runs, agent and demo, news
+src/lib/hosting.ts        Local-only and hosted host rules, optional access password
+src/lib/rate-limit.ts     Hosted per-visitor and deployment-wide hourly limits
+src/lib/csp.ts            Content Security Policy for pages and API responses
 src/components/           Research workspace and source inspector
+src/components/polling.ts Live updates that pause while the tab is hidden
 src/lib/ingestion.ts      Parsing, chunking, and source notices
 src/lib/validation.ts     Structured contracts and quotation matching
 src/lib/model.ts          Gemini integration and response handling
