@@ -1,5 +1,13 @@
 import { test, expect } from '@playwright/test';
 
+// The kill switch is stored with the app's data, so a pause left over from manual use would leak into
+// these tests. Start each one from a running agent.
+test.beforeEach(async ({ request }) => {
+  const response = await request.post('/api/agent/resume', { headers: { origin: 'http://127.0.0.1:3000' } });
+  expect(response.ok()).toBe(true);
+  expect((await response.json()).paused).toBe(false);
+});
+
 test('autopilot turns on a watch folder and the kill switch pauses and resumes the agent', async ({ page, request }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'New project', exact: true }).click();
@@ -15,11 +23,11 @@ test('autopilot turns on a watch folder and the kill switch pauses and resumes t
   await panel.getByRole('button', { name: 'Watch a folder' }).click();
   await expect(panel.getByText('Watching', { exact: true })).toBeVisible();
   await expect(panel.locator('.watch-path code')).toContainText('autopilot-verification-');
-  await expect(feed.getByText('Watch folder turned on')).toBeVisible();
+  await expect(feed.getByText('Watch folder turned on').first()).toBeVisible();
 
   await panel.getByRole('button', { name: 'Kill switch' }).click();
   await expect(panel.getByText('Paused', { exact: true })).toBeVisible();
-  await expect(feed.getByText('Kill switch: agent paused')).toBeVisible();
+  await expect(feed.getByText('Kill switch: agent paused').first()).toBeVisible();
   await expect(page.getByText('Agent paused', { exact: true })).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Check now' })).toBeDisabled();
   expect((await (await request.get('/api/agent')).json()).paused).toBe(true);
