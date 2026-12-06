@@ -1,4 +1,4 @@
-# Render blueprint for the password-protected hosted demo. Local use needs none of this.
+# Render blueprint for the hosted demo. Local use needs none of this.
 # `next start` reads the port from Render's PORT variable; start:hosted binds it on 0.0.0.0.
 services:
   - type: web
@@ -13,9 +13,8 @@ services:
         value: 22.13.0
       - key: EVIDENCELENS_HOSTED
         value: "1"
-      # Every page and API call asks for this password (any user name). Set it in the Render dashboard.
-      - key: EVIDENCELENS_ACCESS_PASSWORD
-        sync: false
+      # The demo is open to anyone with the URL. To require a sign-in, add EVIDENCELENS_ACCESS_PASSWORD
+      # (at least 8 characters) in the Render dashboard.
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL

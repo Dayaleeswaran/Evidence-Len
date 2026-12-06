@@ -30,7 +30,7 @@
 
 **EvidenceLens is a research agent that watches the sources you care about and keeps your evidence brief up to date.** Drop a paper, notes, an HTML page, a reading list, or a transcript into a project's watch folder. The agent files it, re-assesses your question against every source, reports which verdicts changed and why, and updates a Markdown research library. No one needs to be at the keyboard. Every published quotation is checked against the stored source text, and every citation opens the passage in context.
 
-**Current delivery:** a working, single-user local application for the Agentware Research & Study track. Gemini powers live analysis. A background agent loop handles watched folders unattended, with a kill switch. A labeled synthetic demo works without API keys. Optional akta.pro news discovery adds provider summaries as secondary sources. A password-protected [hosted demo](#hosted-demo-render) can be deployed to Render.
+**Current delivery:** a working, single-user local application for the Agentware Research & Study track. Gemini powers live analysis. A background agent loop handles watched folders unattended, with a kill switch. A labeled synthetic demo works without API keys. Optional akta.pro news discovery adds provider summaries as secondary sources. A [hosted demo](#hosted-demo-render) can be deployed to Render.
 
 ---
 
@@ -217,14 +217,14 @@ Click **Try a demo**. The app creates two invented source documents and prewritt
 
 ### Hosted demo (Render)
 
-The same app can run as a password-protected hosted demo. Hosted mode is off unless `EVIDENCELENS_HOSTED=1` is set, so local behavior is unchanged.
+The same app can run as a hosted demo. Hosted mode is off unless `EVIDENCELENS_HOSTED=1` is set, so local behavior is unchanged.
 
 1. On Render, create a **Blueprint** from this repository. [render.yaml](render.yaml) builds the app and runs `npm run start:hosted`, which listens on `0.0.0.0` and Render's `PORT`.
-2. In the dashboard, set `EVIDENCELENS_ACCESS_PASSWORD` (at least 8 characters) and `GEMINI_API_KEY`.
-3. Open the service URL. The browser asks for credentials: any user name, and the access password.
+2. In the dashboard, set `GEMINI_API_KEY`.
+3. Open the service URL. No sign-in is needed.
 
 In hosted mode:
-- **Every page and API call needs the access password** ([src/proxy.ts](src/proxy.ts)). If no password is set, the deployment returns 503 and serves nothing, so the owner's API keys are never exposed by accident.
+- **The demo is open to anyone with the URL**, and live analyses use the owner's Gemini key and quota. To require a sign-in, set `EVIDENCELENS_ACCESS_PASSWORD` (at least 8 characters). Every page and API call then needs it, with any user name ([src/proxy.ts](src/proxy.ts)).
 - **Only the deployment's own hostname is accepted.** That is Render's `RENDER_EXTERNAL_HOSTNAME`, plus any names in `EVIDENCELENS_ALLOWED_HOSTS`. Cross-origin, cross-site and DNS-rebinding requests are still refused ([src/lib/hosting.ts](src/lib/hosting.ts)).
 - **Upload sources in the browser.** Watch folders live on the server's disk, so the unattended watch-folder run is a local feature.
 - **Data is temporary.** On Render's free plan, the disk is wiped when the service restarts or redeploys.
@@ -318,7 +318,7 @@ The imported content is an **akta.pro-generated summary**. The application does 
 | **Exports** | Configured keys are redacted, but reports and traces can contain source excerpts. Review them before sharing. |
 | **Watch folders and library** | `watch/` and `library/` are local, Git-ignored folders. The agent only reads files from its own inbox folders, and only writes inside them and inside `library/`. Every path is built from slugs and IDs, never from model output. |
 
-By default the app runs on loopback and uses a single local workspace. Its data is not encrypted by the application. The [hosted demo](#hosted-demo-render) puts that same single workspace behind one shared access password. It is a demo for invited reviewers, not a multi-user service: everyone with the password sees the same projects. Read [SAFETY.md](SAFETY.md) for the enforced boundaries and remaining risks.
+By default the app runs on loopback and uses a single local workspace. Its data is not encrypted by the application. The [hosted demo](#hosted-demo-render) serves that same single workspace to anyone with the URL, optionally behind one shared access password. It is a demo for reviewers, not a multi-user service: every visitor sees the same projects. Read [SAFETY.md](SAFETY.md) for the enforced boundaries and remaining risks.
 
 ## Verification and reliability
 
