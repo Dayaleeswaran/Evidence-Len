@@ -1,11 +1,11 @@
-import { NextResponse, after } from 'next/server';
+import { NextResponse, after, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createProject, getWatch, listProjects, saveSource, sourceView, workspace, workspaceView } from '@/lib/db';
 import { ingest, MAX_TEXT } from '@/lib/ingestion';
 import { executeRun, newRun } from '@/lib/pipeline';
 import { researchStatus, setResearchEnabled } from '@/lib/research-settings';
 import { libraryFolder, listLibrary, readLibraryFile } from '@/lib/library-files';
-import { configureWatch, MAX_SOURCES, scanProject } from '@/lib/watcher';
+import { configureWatch, deliverToInbox, MAX_SOURCES, scanProject } from '@/lib/watcher';
 import { limitHosted } from '@/lib/rate-limit';
 import { attachment, boundedBody, parseJson } from '../http';
 import type { Route } from '../router';
@@ -28,6 +28,15 @@ export function extractedLength(sources: { text: string }[]) {
   return sources.reduce((total, source) => total + source.text.length, 0);
 }
 
+/** The `file` field of a bounded multipart upload. */
+async function uploadedFile(request: NextRequest) {
+  const body = await boundedBody(request, UPLOAD_LIMIT);
+  const form = await new Response(body, { headers: { 'Content-Type': request.headers.get('content-type') || '' } }).formData();
+  const file = form.get('file');
+  if (!(file instanceof File)) throw new Error('Select a source file');
+  return file;
+}
+
 export const projectRoutes: Route[] = [
   { method: 'GET', pattern: 'projects', handle: () => NextResponse.json(listProjects()) },
 
@@ -45,10 +54,7 @@ export const projectRoutes: Route[] = [
     method: 'POST', pattern: 'projects/:id/sources', handle: async ({ request, params }) => {
       openForSources(params.id);
       limitHosted('add-source', request.headers);
-      const body = await boundedBody(request, UPLOAD_LIMIT);
-      const form = await new Response(body, { headers: { 'Content-Type': request.headers.get('content-type') || '' } }).formData();
-      const file = form.get('file');
-      if (!(file instanceof File)) throw new Error('Select a source file');
+      const file = await uploadedFile(request);
       const bytes = new Uint8Array(await file.arrayBuffer());
       const source = ingest(params.id, file.name, bytes);
       // Check again after the upload: another request may have changed the project meanwhile.
@@ -57,6 +63,17 @@ export const projectRoutes: Route[] = [
       if (data.sources.some(s => s.hash === source.hash)) throw new Error('This exact source is already in the project');
       saveSource(source, bytes);
       return NextResponse.json(sourceView(source), { status: 201 });
+    },
+  },
+
+  {
+    // Hands a file to the autonomous agent instead of adding it directly: it lands in the watch folder.
+    method: 'POST', pattern: 'projects/:id/inbox', handle: async ({ request, params }) => {
+      const data = workspace(params.id);
+      if (data.sources.length >= MAX_SOURCES) throw new Error(`A project supports up to ${MAX_SOURCES} sources`);
+      limitHosted('add-source', request.headers);
+      const file = await uploadedFile(request);
+      return NextResponse.json(deliverToInbox(params.id, file.name, new Uint8Array(await file.arrayBuffer())), { status: 202 });
     },
   },
 
