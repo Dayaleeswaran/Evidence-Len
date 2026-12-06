@@ -49,8 +49,13 @@ export default function Workspace() {
     return workspace;
   }, []);
 
+  // Only the most recent open request may change the screen. Without this, the start-up load of the
+  // last project could finish after a project the user just chose and replace it, closing any open viewer.
+  const openRequest = useRef(0);
   const openProject = useCallback(async (id: string) => {
+    const request = ++openRequest.current;
     const workspace = await api<WorkspaceData>(`projects/${id}`);
+    if (request !== openRequest.current) return;
     setData(workspace);
     setSelectedRunId(workspace.runs[0]?.id ?? '');
     setTab(workspace.runs.length ? 'results' : 'sources');
@@ -74,7 +79,8 @@ export default function Workspace() {
         setProjects(items);
         setConfig(settings);
         const id = items.find(p => p.id === recall())?.id ?? items[0]?.id;
-        if (id) await openProject(id);
+        // Skip the start-up load if the user already opened or created a project while the list loaded.
+        if (id && openRequest.current === 0) await openProject(id);
       })
       .catch(e => push('error', errorMessage(e)));
     return () => { live = false; };
