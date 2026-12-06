@@ -1,6 +1,6 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { NextRequest } from 'next/server';
@@ -217,6 +217,24 @@ test('requests are refused for unknown endpoints, foreign origins and oversized 
 
   const big = await call('POST', 'projects', { body: { title: 'Big', question: 'x'.repeat(25_000) } });
   assert.equal(big.status, 413);
+});
+
+test('the inbox hands uploads to the agent through the watch folder, turning watching on', async () => {
+  const { data: project } = await call('POST', 'projects', { body: { title: 'Inbox', question: 'Does the inbox deliver?' } });
+  const sent = await call('POST', `projects/${project.id}/inbox`, { form: upload('../field notes.md', '# Notes\nAttendance rose.') });
+  assert.equal(sent.status, 202);
+  assert.equal(sent.data.file, 'field_notes.md');
+  assert.equal(sent.data.paused, false);
+  assert.ok(existsSync(path.join(sent.data.folder, 'field_notes.md')));
+  assert.equal((await call('GET', `projects/${project.id}/watch`)).data.enabled, true);
+  // Nothing is added directly: the agent files it on its next check.
+  assert.equal((await call('GET', `projects/${project.id}`)).data.sources.length, 0);
+
+  const refused = await call('POST', `projects/${project.id}/inbox`, { form: upload('paper.pdf', 'binary') });
+  assert.equal(refused.status, 400);
+  assert.match(refused.data.error, /Supported files/);
+  assert.equal((await call('POST', `projects/${project.id}/inbox`, { form: new FormData() })).data.error, 'Select a source file');
+  assert.equal((await call('POST', 'projects/missing/inbox', { form: upload('a.md', 'x') })).status, 404);
 });
 
 test('hosted deployments rate-limit costly actions with 429 and Retry-After', async () => {

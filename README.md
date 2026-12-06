@@ -108,7 +108,7 @@ Consider a claim such as **“Later school start times improve academic achievem
 
 | Working capability | What the user gets |
 | --- | --- |
-| **Watch-folder agent** | A per-project inbox. New files are filed and re-assessed unattended, with hourly run caps and type, size and duplicate limits enforced in code. |
+| **Watch-folder agent** | A per-project inbox. New files are filed and re-assessed unattended, with hourly run caps and type, size and duplicate limits enforced in code. Files can also be sent from the browser (**Send files to the agent**), which is how the hosted demo shows autonomy. |
 | **Verdict change tracking** | Each run is compared with the last one: changed, new and dropped claims, plus how much new-source evidence each relies on. |
 | **Research library** | A reading brief with a change log, a brief per run, a note per source, and deadlines, all readable in the **Library** tab with downloads. They are also written as Markdown to `library/` for any editor or notes app. |
 | **Agent research (opt-in)** | When a verdict is uncertain, the agent decides by itself whether to search scholarly papers (OpenAlex, free) or news (akta.pro). It writes short queries (checked by code so they never copy your documents), picks relevant results, adds them as sources, and re-assesses. At most 2 searches and 2 new sources per run. |
@@ -227,7 +227,7 @@ In hosted mode:
 - **The demo is open to anyone with the URL**, and live analyses use the owner's Gemini key and quota. To require a sign-in, set `EVIDENCELENS_ACCESS_PASSWORD` (at least 8 characters). Every page and API call then needs it, with any user name ([src/proxy.ts](src/proxy.ts)).
 - **Only the deployment's own hostname is accepted.** That is Render's `RENDER_EXTERNAL_HOSTNAME`, plus any names in `EVIDENCELENS_ALLOWED_HOSTS`. Cross-origin, cross-site and DNS-rebinding requests are still refused ([src/lib/hosting.ts](src/lib/hosting.ts)).
 - **Costly actions are rate-limited** per visitor and for the whole deployment, per hour: analyses 6 per visitor (30 in total), news searches 20 (100), new projects 10 (60), added sources 40 (300). Over the limit, the API answers 429 with `Retry-After` ([src/lib/rate-limit.ts](src/lib/rate-limit.ts)). Local use is never limited.
-- **Upload sources in the browser.** Watch folders live on the server's disk, so the unattended watch-folder run is a local feature.
+- **The agent inbox replaces the local folder.** Watch folders live on the server's disk, so on the **Autopilot** tab choose **Send files to the agent**. The files are written into the project's watch folder on the server, and the agent loop files them on its own schedule with the same checks, budgets and kill switch as a file saved locally: it adds the source, re-assesses the question and updates the library. The upload only delivers the file; the agent decides what happens to it, and the feed shows each step.
 - **Data is temporary.** On Render's free plan, the disk is wiped when the service restarts or redeploys.
 
 ## Let the agent look for more evidence

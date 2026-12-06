@@ -73,3 +73,21 @@ test('agent research is off by default and can be switched on and off per projec
   await toggle.click();
   await expect(card.getByText('Off', { exact: true })).toBeVisible();
 });
+
+test('files sent from the browser reach the agent, which files them on its own', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New project', exact: true }).click();
+  await page.getByLabel('Project title').fill('Browser inbox');
+  await page.getByLabel('Research question or claim').fill('Does the agent pick up files sent from the page?');
+  await page.getByRole('button', { name: 'Create research project' }).click();
+  await page.getByRole('tab', { name: 'Autopilot' }).click();
+
+  const panel = page.getByRole('region', { name: 'Autonomous agent' });
+  const feed = page.getByRole('list', { name: 'Agent decisions' });
+  await panel.locator('input[type=file]').setInputFiles({ name: 'inbox note.md', mimeType: 'text/markdown', buffer: Buffer.from('# Note\nTwelve students took part.') });
+  await expect(panel.getByRole('status')).toContainText('inbox_note.md sent to the agent');
+  await expect(panel.getByText('Watching', { exact: true })).toBeVisible();
+  await expect(feed.getByText('File received from the browser').first()).toBeVisible();
+  // The agent, not the upload, adds the source: it appears once the loop has checked the folder.
+  await expect(feed.getByText('New source filed').first()).toBeVisible({ timeout: 20_000 });
+});
