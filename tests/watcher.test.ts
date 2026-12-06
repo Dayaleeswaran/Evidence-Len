@@ -9,7 +9,7 @@ process.env.EVIDENCELENS_LIBRARY_DIR = path.join(directory, 'library');
 process.env.EVIDENCELENS_WATCH_DIR = path.join(directory, 'watch');
 process.env.GEMINI_API_KEY = 'dummy-test-key-not-a-real-credential';
 const { createProject, db, agentEvents, getRun, trace, workspace } = await import('../src/lib/db');
-const { configureWatch, scanAll, scanProject, setPaused, waitForAgentIdle, startAutonomousRun, isPaused } = await import('../src/lib/watcher');
+const { configureWatch, deliverToInbox, inboxFileName, MAX_WAITING, scanAll, scanProject, setPaused, waitForAgentIdle, startAutonomousRun, isPaused } = await import('../src/lib/watcher');
 const originalFetch = globalThis.fetch;
 after(() => {
   globalThis.fetch = originalFetch;
@@ -153,4 +153,40 @@ test('files are deferred, not ingested, while a run is active in that project', 
   assert.equal(workspace(project.id).sources.length, 1);
   setPaused(true);
   await waitForAgentIdle();
+});
+
+test('inbox file names keep no folders, no unsafe characters and no hidden prefix', () => {
+  assert.equal(inboxFileName('notes.md'), 'notes.md');
+  assert.equal(inboxFileName('../../etc/passwd.txt'), 'passwd.txt');
+  assert.equal(inboxFileName('C:\\Users\\me\\Field notes (v2).md'), 'Field_notes__v2_.md');
+  assert.equal(inboxFileName('_draft.md'), 'draft.md');
+  assert.equal(inboxFileName('.hidden.html'), 'hidden.html');
+  assert.equal(inboxFileName(`${'a'.repeat(300)}.json`).length, 120);
+  for (const name of ['paper.pdf', 'script.md.exe', '.md', 'upload.tmp', '']) assert.throws(() => inboxFileName(name), /Supported files/, name);
+});
+
+test('a file sent from the browser lands in the inbox and the agent files it like any other', async () => {
+  mockModel();
+  const project = createProject('Inbox delivery', 'Do later starts improve attendance?');
+  const first = deliverToInbox(project.id, 'study.md', new TextEncoder().encode('Attendance rose from 90% to 92%.'));
+  assert.equal(first.file, 'study.md');
+  assert.equal(first.paused, false);
+  const config = configureWatch(project.id, true);
+  assert.equal(first.folder, config.folder);
+  // Same name again: renamed, never overwritten; and no temporary file is left behind.
+  assert.equal(deliverToInbox(project.id, 'study.md', new TextEncoder().encode('Different text.')).file, 'study-2.md');
+  assert.deepEqual(readdirSync(config.folder).filter(n => n.endsWith('.tmp')), []);
+  assert.ok(agentEvents(project.id, 10).some(e => e.event === 'inbox_received'));
+
+  const report = scanProject(config, Date.now() + 60_000);
+  await waitForAgentIdle();
+  assert.deepEqual(report.accepted.sort(), ['study-2.md', 'study.md']);
+  assert.equal(workspace(project.id).sources.length, 2);
+});
+
+test('the inbox refuses uploads once enough files are waiting', () => {
+  const project = createProject('Inbox limit', 'Q?');
+  for (let i = 0; i < MAX_WAITING; i++) deliverToInbox(project.id, `file-${i}.txt`, new TextEncoder().encode(`Text ${i}`));
+  assert.throws(() => deliverToInbox(project.id, 'one-more.txt', new TextEncoder().encode('x')), /files waiting/);
+  assert.throws(() => deliverToInbox(project.id, 'big.txt', new Uint8Array(10 * 1024 * 1024 + 1)), /10 MB/);
 });

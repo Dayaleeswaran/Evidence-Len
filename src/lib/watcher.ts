@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { agentLog, getProject, getSetting, getWatch, listProjects, listWatches, saveSource, saveWatch, setSetting, workspace } from './db';
 import { ingest, MAX_TEXT } from './ingestion';
@@ -72,6 +73,50 @@ export function configureWatch(projectId: string, enabled: boolean): WatchConfig
   saveWatch(config);
   agentLog(projectId, enabled ? 'watch_enabled' : 'watch_disabled', { folder });
   return config;
+}
+
+const INBOX_TYPES = /\.(txt|md|markdown|html?|json)$/i;
+/** Files waiting in one inbox. Uploads beyond this are refused, so a hosted inbox cannot fill the disk. */
+export const MAX_WAITING = MAX_SOURCES;
+
+/**
+ * Turns an uploaded file's name into one the agent will pick up: no folders, only safe characters,
+ * and no leading `.` or `_`, which the agent treats as hidden. Unsupported types are refused here.
+ */
+export function inboxFileName(name: string) {
+  const base = name.split(/[\\/]/).pop() ?? '';
+  const safe = base.replace(/[^\w.-]/g, '_').slice(-120).replace(/^[._]+/, '');
+  if (!INBOX_TYPES.test(safe)) throw new Error('Supported files: TXT, Markdown, HTML, reading-list JSON');
+  return safe;
+}
+
+function waitingFiles(folder: string) {
+  return readdirSync(folder, { withFileTypes: true }).filter(entry => entry.isFile() && !/^[._]/.test(entry.name) && !entry.name.endsWith('.tmp'));
+}
+
+/**
+ * The browser's way into the agent's inbox. The file is written into the project's watch folder,
+ * exactly as if someone had saved it there; the agent loop then files it on its own schedule, with
+ * the same checks, budgets and kill switch as any other file. Watching is turned on if it was off.
+ * The bytes go to a temporary name first and are renamed when complete, so the agent never reads half a file.
+ */
+export function deliverToInbox(projectId: string, name: string, bytes: Uint8Array) {
+  const fileName = inboxFileName(name);
+  if (bytes.byteLength > 10 * 1024 * 1024) throw new Error('Files must be 10 MB or smaller');
+  const existing = getWatch(projectId);
+  const config = existing?.enabled ? existing : configureWatch(projectId, true);
+  mkdirSync(config.folder, { recursive: true });
+  if (waitingFiles(config.folder).length >= MAX_WAITING) throw new Error(`The inbox already has ${MAX_WAITING} files waiting. Let the agent file them first.`);
+
+  const dot = fileName.lastIndexOf('.');
+  let target = fileName;
+  for (let n = 2; existsSync(path.join(/* turbopackIgnore: true */ config.folder, target)); n++) target = `${fileName.slice(0, dot)}-${n}${fileName.slice(dot)}`;
+  const temporary = path.join(/* turbopackIgnore: true */ config.folder, `${randomUUID()}.tmp`);
+  writeFileSync(temporary, bytes);
+  renameSync(temporary, path.join(/* turbopackIgnore: true */ config.folder, target));
+
+  agentLog(projectId, 'inbox_received', { file: target, bytes: bytes.byteLength });
+  return { file: target, folder: config.folder, paused: isPaused(), pollMs: POLL_MS };
 }
 
 /**
