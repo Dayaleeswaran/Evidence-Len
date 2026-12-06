@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BookOpen, CheckCheck, Eye, FileJson, FileText, Globe, Radio, ShieldCheck, Upload, X } from 'lucide-react';
 import type { Evidence, Source } from '@/lib/types';
-import { Badge } from './ui';
+import { Badge, useDialogFocus } from './ui';
 
 const STATUS = {
   ready: { tone: 'green', text: 'Ready' },
@@ -94,19 +94,13 @@ export type Highlight = Pick<Evidence, 'id' | 'sourceId' | 'start' | 'end' | 'li
 export function SourceViewer({ source, evidence, onClose }: { source: Source; evidence?: Highlight; onClose: () => void }) {
   const mark = useRef<HTMLElement>(null);
   const highlight = evidence?.sourceId === source.id ? evidence : undefined;
-  const close = useRef(onClose);
-  useEffect(() => { close.current = onClose; }, [onClose]);
+  const dialog = useDialogFocus(onClose);
   // Scroll only when a different passage is opened, never on the workspace's background refreshes.
   useEffect(() => { mark.current?.scrollIntoView({ block: 'center' }); }, [highlight?.id]);
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') close.current(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, []);
 
   return (
     <div className="drawer-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-      <aside className="drawer" role="dialog" aria-modal="true" aria-labelledby="viewer-title">
+      <aside ref={dialog} className="drawer" role="dialog" aria-modal="true" aria-labelledby="viewer-title">
         <div className="drawer-head">
           <div style={{ minWidth: 0 }}>
             <span className="eyebrow">{originText(source)}</span>

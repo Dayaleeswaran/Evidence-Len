@@ -24,24 +24,50 @@ export function EmptyState({ icon, title, children, actions }: { icon: ReactNode
   );
 }
 
-/** Accessible dialog: closes on Escape or backdrop click, and returns focus to whatever opened it. */
-export function Modal({ title, icon, onClose, wide, children }: { title: string; icon?: ReactNode; onClose: () => void; wide?: boolean; children: ReactNode }) {
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Keyboard behaviour shared by every modal surface: focus moves into the dialog when it opens,
+ * Tab and Shift+Tab stay inside it, Escape closes it, and focus returns to the opener afterwards.
+ */
+export function useDialogFocus(onClose: () => void) {
+  const ref = useRef<HTMLElement>(null);
+  // Record the opener during the first render: by the time effects run, an autoFocus field inside
+  // the dialog has already taken focus, so reading document.activeElement there would get the wrong element.
+  const [opener] = useState(() => (typeof document === 'undefined' ? null : document.activeElement as HTMLElement | null));
   // Keep the latest onClose in a ref so the effect below runs once per opening. If it re-ran on every
   // parent render (the workspace re-renders on each status poll), focus would jump out of the form.
   const close = useRef(onClose);
   useEffect(() => { close.current = onClose; }, [onClose]);
   useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') close.current(); };
+    const dialog = ref.current;
+    // An element with autoFocus inside the dialog has already taken focus; otherwise take the first control.
+    if (dialog && !dialog.contains(document.activeElement)) dialog.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { close.current(); return; }
+      if (event.key !== 'Tab' || !dialog) return;
+      const items = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(el => el.offsetParent !== null);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      const inside = dialog.contains(document.activeElement);
+      if (event.shiftKey && (document.activeElement === first || !inside)) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && (document.activeElement === last || !inside)) { event.preventDefault(); first.focus(); }
+    };
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
       opener?.focus?.();
     };
-  }, []);
+  }, [opener]);
+  return ref;
+}
+
+/** Accessible dialog: traps focus, closes on Escape or backdrop click, and returns focus to whatever opened it. */
+export function Modal({ title, icon, onClose, wide, children }: { title: string; icon?: ReactNode; onClose: () => void; wide?: boolean; children: ReactNode }) {
+  const dialog = useDialogFocus(onClose);
   return (
     <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <section ref={dialog} className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <button className="icon-btn close" aria-label="Close dialog" onClick={onClose}><X size={20} /></button>
         {icon && <span className="modal-icon">{icon}</span>}
         <h2 id="modal-title">{title}</h2>
